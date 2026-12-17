@@ -106,7 +106,7 @@ class BetterShuffleOrder(private val shuffled: IntArray) : ShuffleOrder {
     override fun cloneAndMove(
         indexFrom: Int,
         indexToExclusive: Int,
-        newIndexFrom: Int
+        newIndexFrom: Int,
     ): ShuffleOrder {
         val newShuffled = IntArray(shuffled.size)
         // move in shuffle-space
@@ -127,7 +127,12 @@ class BetterShuffleOrder(private val shuffled: IntArray) : ShuffleOrder {
         return BetterShuffleOrder(newShuffled)
     }
 
-    private fun remapForwardMove(i: Int, indexFrom: Int, indexToExclusive: Int, newIndexFrom: Int): Int {
+    private fun remapForwardMove(
+        i: Int,
+        indexFrom: Int,
+        indexToExclusive: Int,
+        newIndexFrom: Int,
+    ): Int {
         val moveSize = indexToExclusive - indexFrom
         val newIndexToExclusive = newIndexFrom + moveSize
         return if (i < indexFrom) {
@@ -145,7 +150,12 @@ class BetterShuffleOrder(private val shuffled: IntArray) : ShuffleOrder {
         }
     }
 
-    private fun remapBackwardMove(i: Int, indexFrom: Int, indexToExclusive: Int, newIndexFrom: Int): Int {
+    private fun remapBackwardMove(
+        i: Int,
+        indexFrom: Int,
+        indexToExclusive: Int,
+        newIndexFrom: Int,
+    ): Int {
         val moveSize = indexToExclusive - indexFrom
         val newIndexToExclusive = newIndexFrom + moveSize
         return if (i < newIndexFrom) {

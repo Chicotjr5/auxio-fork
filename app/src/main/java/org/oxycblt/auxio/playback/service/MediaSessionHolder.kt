@@ -136,7 +136,11 @@ private constructor(
         updateMediaMetadata(playbackManager.currentSong, playbackManager.parent)
         val range = curQueueRange
         val danger = QUEUE_WINDOW / 4
-        if (range == null || (index - range.first < danger && range.first > 0) || (range.last - index < danger && range.last < playbackManager.queue.lastIndex)) {
+        if (
+            range == null ||
+                (index - range.first < danger && range.first > 0) ||
+                (range.last - index < danger && range.last < playbackManager.queue.lastIndex)
+        ) {
             updateQueue(playbackManager.queue)
         }
         invalidateSessionState()
