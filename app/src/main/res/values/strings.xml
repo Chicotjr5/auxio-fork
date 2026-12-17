@@ -628,4 +628,5 @@
         <item quantity="one">%d folder</item>
         <item quantity="other">%d folders</item>
     </plurals>
+    <string name="info_fork_attribution">Independent GPLv3 fork of Auxio (by OxygenCobalt). Not affiliated with or endorsed by the original author.</string>
 </resources>

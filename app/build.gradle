@@ -8,6 +8,23 @@ plugins {
     id "com.google.devtools.ksp"
 }
 
+def keystoreProperties = new Properties()
+def keystorePropsCandidates = [
+    rootProject.file('keystore.properties'),
+    rootProject.file('../keystore/keystore.properties'),
+    rootProject.file('../../fito-track/keystore/keystore.properties'),
+]
+def loadedKeystorePropsFile = keystorePropsCandidates.find { it.exists() }
+if (loadedKeystorePropsFile != null) {
+    loadedKeystorePropsFile.withInputStream { keystoreProperties.load(it) }
+}
+def releaseStoreFilePath = keystoreProperties.getProperty('storeFile') ?: System.getenv('KEYSTORE_FILE')
+def releaseStoreFile = releaseStoreFilePath ? (new File(releaseStoreFilePath).isAbsolute() ? file(releaseStoreFilePath) : (loadedKeystorePropsFile != null ? new File(loadedKeystorePropsFile.parentFile, releaseStoreFilePath) : rootProject.file(releaseStoreFilePath))) : null
+def releaseStorePassword = keystoreProperties.getProperty('storePassword') ?: System.getenv('KEYSTORE_PASSWORD')
+def releaseKeyAlias = keystoreProperties.getProperty('keyAlias') ?: System.getenv('KEY_ALIAS')
+def releaseKeyPassword = keystoreProperties.getProperty('keyPassword') ?: System.getenv('KEY_PASSWORD')
+def hasReleaseSigning = releaseStoreFile != null && releaseStoreFile.exists() && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
+
 android {
     // Auxio implicitly depends on the native modules, explicitly specify it
     // here so the libraries are still stripped.
@@ -15,9 +32,9 @@ android {
     namespace "org.oxycblt.auxio"
 
     defaultConfig {
-        applicationId namespace
-        versionName "4.1.5"
-        versionCode 75
+        applicationId "io.github.chicotjr5.auxio.fork"
+        versionName "4.2"
+        versionCode 76
 
         minSdk min_sdk
         // randomly flickers between deprecated and required depending on what mood my gradle is in
@@ -44,6 +61,20 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile releaseStoreFile
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix ".debug"
@@ -51,6 +82,9 @@ android {
         }
 
         release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"

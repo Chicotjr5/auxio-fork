@@ -485,4 +485,5 @@
         <item quantity="one">%d carpeta</item>
         <item quantity="other">%d carpetas</item>
     </plurals>
+    <string name="info_fork_attribution">Fork comunitario independiente de Auxio (de OxygenCobalt) bajo licencia GPLv3. No está afiliado ni respaldado por el autor original.</string>
 </resources>
