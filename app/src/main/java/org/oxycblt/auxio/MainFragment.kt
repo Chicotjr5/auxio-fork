@@ -49,9 +49,9 @@ import org.oxycblt.auxio.detail.DetailViewModel
 import org.oxycblt.auxio.detail.Show
 import org.oxycblt.auxio.home.HomeViewModel
 import org.oxycblt.auxio.home.Outer
+import org.oxycblt.auxio.home.tabs.HomeTab
 import org.oxycblt.auxio.list.ListViewModel
 import org.oxycblt.auxio.music.IndexingState
-import org.oxycblt.auxio.music.MusicType
 import org.oxycblt.auxio.music.MusicViewModel
 import org.oxycblt.auxio.playback.OpenPanel
 import org.oxycblt.auxio.playback.PlaybackBottomSheetBehavior
@@ -422,7 +422,7 @@ class MainFragment :
         )
     }
 
-    private fun updateCurrentTab(tabType: MusicType) {
+    private fun updateCurrentTab(tabType: HomeTab) {
         val binding = requireBinding()
         updateFabVisibility(
             binding,
@@ -454,16 +454,16 @@ class MainFragment :
         binding: FragmentMainBinding,
         songs: List<Song>,
         isFastScrolling: Boolean,
-        tabType: MusicType,
+        tabType: HomeTab,
     ) {
         // If there are no songs, it's likely that the library has not been loaded, so
         // displaying the shuffle FAB makes no sense. We also don't want the fast scroll
         // popup to overlap with the FAB, so we hide the FAB when fast scrolling too.
-        if (shouldHideAllFabs(binding, songs, isFastScrolling)) {
-            L.d("Hiding fab: [empty: ${songs.isEmpty()} scrolling: $isFastScrolling]")
+        if (shouldHideAllFabs(binding, songs, isFastScrolling, tabType)) {
+            L.d("Hiding fab: [empty: ${songs.isEmpty()} scrolling: $isFastScrolling tab: $tabType]")
             forceHideAllFabs()
         } else {
-            if (tabType != MusicType.PLAYLISTS) {
+            if (tabType != HomeTab.PLAYLISTS) {
                 if (binding.homeShuffleFab.isOrWillBeShown) {
                     return
                 }
@@ -479,6 +479,7 @@ class MainFragment :
                                         binding,
                                         homeModel.songList.value,
                                         homeModel.isFastScrolling.value,
+                                        homeModel.currentTabType.value,
                                     )
                                 ) {
                                     return
@@ -508,6 +509,7 @@ class MainFragment :
                                         binding,
                                         homeModel.songList.value,
                                         homeModel.isFastScrolling.value,
+                                        homeModel.currentTabType.value,
                                     )
                                 ) {
                                     return
@@ -528,11 +530,14 @@ class MainFragment :
         binding: FragmentMainBinding,
         songs: List<Song>,
         isFastScrolling: Boolean,
+        tabType: HomeTab = homeModel.currentTabType.value,
     ) =
         binding.exploreNavHost.findNavController().currentDestination?.id != R.id.home_fragment ||
             sheetRising == true ||
             songs.isEmpty() ||
-            isFastScrolling
+            isFastScrolling ||
+            tabType == HomeTab.WRAPPED ||
+            tabType == HomeTab.FOLDERS
 
     private fun forceHideAllFabs() {
         val binding = requireBinding()
@@ -574,6 +579,7 @@ class MainFragment :
             when (outer) {
                 is Outer.Settings -> MainFragmentDirections.preferences()
                 is Outer.About -> MainFragmentDirections.about()
+                is Outer.WrappedStories -> MainFragmentDirections.wrappedStories()
                 null -> return
             }
         findNavController().navigateSafe(directions)

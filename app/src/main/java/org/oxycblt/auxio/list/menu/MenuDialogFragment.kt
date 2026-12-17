@@ -58,6 +58,9 @@ abstract class MenuDialogFragment<M : Menu> :
      */
     abstract fun getDisabledItemIds(menu: M): Set<Int>
 
+    /** Optionally customize [item] (e.g. dynamic title/icon) for the currently shown [menu]. */
+    protected open fun customizeMenuItem(item: MenuItem, menu: M) {}
+
     /**
      * Update the displayed information about the currently shown [M].
      *
@@ -123,6 +126,7 @@ abstract class MenuDialogFragment<M : Menu> :
         val visible =
             builder.children.mapTo(mutableListOf()) {
                 it.isEnabled = !disabledIds.contains(it.itemId)
+                customizeMenuItem(it, casted)
                 it
             }
         menuAdapter.update(visible, UpdateInstructions.Diff)

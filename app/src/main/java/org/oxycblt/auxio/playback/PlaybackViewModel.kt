@@ -422,6 +422,17 @@ constructor(
         playImpl(commandFactory.songs(songs, ShuffleMode.ON))
     }
 
+    /**
+     * Play a [Song] starting within an arbitrary list of [Song]s.
+     *
+     * @param song The [Song] to start playing.
+     * @param songs The queue of [Song]s.
+     */
+    fun playFrom(song: Song, songs: List<Song>) {
+        L.d("Playing $song from ${songs.size} songs")
+        playImpl(commandFactory.songFromSongs(song, songs, ShuffleMode.IMPLICIT))
+    }
+
     private fun playImpl(command: PlaybackCommand?) {
         playbackManager.play(requireNotNull(command) { "Invalid playback parameters" })
     }

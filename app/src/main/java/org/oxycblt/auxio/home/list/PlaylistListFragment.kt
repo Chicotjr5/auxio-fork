@@ -22,16 +22,22 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isInvisible
-import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
+import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.ConcatAdapter
+import androidx.recyclerview.widget.GridLayoutManager
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.FragmentHomeListBinding
 import org.oxycblt.auxio.detail.DetailViewModel
+import org.oxycblt.auxio.home.HomeFragmentDirections
 import org.oxycblt.auxio.home.HomeViewModel
+import org.oxycblt.auxio.list.BasicHeader
+import org.oxycblt.auxio.list.Item
 import org.oxycblt.auxio.list.ListFragment
 import org.oxycblt.auxio.list.ListViewModel
 import org.oxycblt.auxio.list.SelectableListListener
 import org.oxycblt.auxio.list.adapter.SelectionIndicatorAdapter
+import org.oxycblt.auxio.list.adapter.UpdateInstructions
 import org.oxycblt.auxio.list.recycler.FastScrollRecyclerView
 import org.oxycblt.auxio.list.recycler.PlaylistViewHolder
 import org.oxycblt.auxio.list.sort.Sort
@@ -39,7 +45,12 @@ import org.oxycblt.auxio.music.IndexingState
 import org.oxycblt.auxio.music.MusicViewModel
 import org.oxycblt.auxio.playback.PlaybackViewModel
 import org.oxycblt.auxio.playback.formatDurationMsPopup
+import org.oxycblt.auxio.smart.SmartPlaylist
+import org.oxycblt.auxio.smart.SmartPlaylistAdapter
+import org.oxycblt.auxio.smart.SmartPlaylistViewModel
 import org.oxycblt.auxio.util.collectImmediately
+import org.oxycblt.auxio.util.navigateSafe
+import org.oxycblt.auxio.util.setFullWidthLookup
 import org.oxycblt.musikr.Music
 import org.oxycblt.musikr.MusicParent
 import org.oxycblt.musikr.Playlist
@@ -53,12 +64,15 @@ import org.oxycblt.musikr.Song
 class PlaylistListFragment :
     ListFragment<Playlist, FragmentHomeListBinding>(),
     FastScrollRecyclerView.PopupProvider,
-    FastScrollRecyclerView.Listener {
+    FastScrollRecyclerView.Listener,
+    SmartPlaylistAdapter.Listener {
     private val homeModel: HomeViewModel by activityViewModels()
     private val detailModel: DetailViewModel by activityViewModels()
+    private val smartModel: SmartPlaylistViewModel by activityViewModels()
     override val listModel: ListViewModel by activityViewModels()
     override val musicModel: MusicViewModel by activityViewModels()
     override val playbackModel: PlaybackViewModel by activityViewModels()
+    private val smartAdapter = SmartPlaylistAdapter(this)
     private val playlistAdapter = PlaylistAdapter(this)
 
     override fun onCreateBinding(inflater: LayoutInflater) =
@@ -69,7 +83,10 @@ class PlaylistListFragment :
 
         binding.homeRecycler.apply {
             id = R.id.home_playlist_recycler
-            adapter = playlistAdapter
+            adapter = ConcatAdapter(smartAdapter, playlistAdapter)
+            (layoutManager as? GridLayoutManager)?.setFullWidthLookup { pos ->
+                pos < smartAdapter.itemCount && smartAdapter.currentList[pos] is BasicHeader
+            }
             popupProvider = this@PlaylistListFragment
             listener = this@PlaylistListFragment
         }
@@ -80,7 +97,7 @@ class PlaylistListFragment :
         }
         binding.homeNoMusicMsg.text = getString(R.string.lng_empty_playlists)
 
-        collectImmediately(homeModel.playlistList, ::updatePlaylists)
+        collectImmediately(homeModel.playlistList, smartModel.smartPlaylists, ::updateAllPlaylists)
         collectImmediately(
             homeModel.empty,
             homeModel.playlistList,
@@ -106,7 +123,9 @@ class PlaylistListFragment :
     }
 
     override fun getPopupData(pos: Int): FastScrollRecyclerView.PopupProvider.PopupData? {
-        val playlist = homeModel.playlistList.value.getOrNull(pos) ?: return null
+        val adjusted = pos - smartAdapter.itemCount
+        if (adjusted < 0) return null
+        val playlist = homeModel.playlistList.value.getOrNull(adjusted) ?: return null
         // Change how we display the popup depending on the current sort mode.
         return when (homeModel.playlistSort.mode) {
             // By Name -> Use Name
@@ -140,7 +159,45 @@ class PlaylistListFragment :
         listModel.openMenu(R.menu.playlist, item)
     }
 
-    private fun updatePlaylists(playlists: List<Playlist>) {
+    override fun onSmartPlaylistClick(item: SmartPlaylist) {
+        requireParentFragment()
+            .findNavController()
+            .navigateSafe(HomeFragmentDirections.showSmartPlaylist(item.type.id))
+    }
+
+    override fun onSmartPlaylistPlay(item: SmartPlaylist) {
+        if (item.songs.isNotEmpty()) {
+            playbackModel.play(item.songs)
+        }
+    }
+
+    override fun onSmartPlaylistShuffle(item: SmartPlaylist) {
+        if (item.songs.isNotEmpty()) {
+            playbackModel.shuffle(item.songs)
+        }
+    }
+
+    override fun onSmartPlaylistSave(item: SmartPlaylist) {
+        if (item.songs.isNotEmpty()) {
+            musicModel.createPlaylist(songs = item.songs)
+        }
+    }
+
+    private fun updateAllPlaylists(
+        playlists: List<Playlist>,
+        smartPlaylists: List<SmartPlaylist>,
+    ) {
+        val smartItems =
+            buildList<Item> {
+                if (smartPlaylists.isNotEmpty()) {
+                    add(BasicHeader(R.string.lbl_smart_playlists))
+                    addAll(smartPlaylists)
+                }
+                if (playlists.isNotEmpty()) {
+                    add(BasicHeader(R.string.lbl_playlists))
+                }
+            }
+        smartAdapter.update(smartItems, UpdateInstructions.Diff)
         playlistAdapter.update(playlists, homeModel.playlistInstructions.consume())
     }
 
@@ -151,17 +208,11 @@ class PlaylistListFragment :
     ) {
         val binding = requireBinding()
         binding.homeRecycler.isInvisible = empty
-        binding.homeNoMusic.isInvisible = !empty && playlists.isNotEmpty()
-        if (!empty && playlists.isEmpty()) {
-            binding.homeNoMusicAction.isVisible = true
-            binding.homeNoMusicAction.text = getString(R.string.lbl_new_playlist)
-            binding.homeNoMusicAction.setOnClickListener { musicModel.createPlaylist() }
-        } else {
-            binding.homeNoMusicAction.isVisible =
-                indexingState == null || (empty && indexingState is IndexingState.Completed)
-            binding.homeNoMusicAction.text = getString(R.string.set_locations)
-            binding.homeNoMusicAction.setOnClickListener { homeModel.startChooseMusicLocations() }
-        }
+        binding.homeNoMusic.isInvisible = !empty
+        binding.homeNoMusicAction.isInvisible =
+            !(indexingState == null || (empty && indexingState is IndexingState.Completed))
+        binding.homeNoMusicAction.text = getString(R.string.set_locations)
+        binding.homeNoMusicAction.setOnClickListener { homeModel.startChooseMusicLocations() }
     }
 
     private fun updateSelection(selection: List<Music>) {

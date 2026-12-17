@@ -23,6 +23,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.navArgs
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.DialogMenuBinding
 import org.oxycblt.auxio.detail.DetailViewModel
@@ -32,6 +33,7 @@ import org.oxycblt.auxio.music.resolve
 import org.oxycblt.auxio.music.resolveNames
 import org.oxycblt.auxio.playback.PlaybackViewModel
 import org.oxycblt.auxio.playback.formatDurationMs
+import org.oxycblt.auxio.smart.FavoritesRepository
 import org.oxycblt.auxio.util.getPlural
 import org.oxycblt.auxio.util.share
 import org.oxycblt.auxio.util.showToast
@@ -54,11 +56,23 @@ class SongMenuDialogFragment : MenuDialogFragment<Menu.ForSong>() {
     private val playbackModel: PlaybackViewModel by activityViewModels()
     private val args: SongMenuDialogFragmentArgs by navArgs()
 
+    @Inject lateinit var favoritesRepository: FavoritesRepository
+
     override val parcel
         get() = args.parcel
 
     // Nothing to disable in song menus.
     override fun getDisabledItemIds(menu: Menu.ForSong) = setOf<Int>()
+
+    override fun customizeMenuItem(item: MenuItem, menu: Menu.ForSong) {
+        if (item.itemId == R.id.action_favorite) {
+            val isFav = favoritesRepository.isFavorite(menu.song.uid)
+            item.setTitle(if (isFav) R.string.lbl_favorite_remove else R.string.lbl_favorite_add)
+            item.setIcon(
+                if (isFav) R.drawable.ic_favorite_24 else R.drawable.ic_favorite_border_24,
+            )
+        }
+    }
 
     override fun updateMenu(binding: DialogMenuBinding, menu: Menu.ForSong) {
         val context = requireContext()
@@ -81,6 +95,13 @@ class SongMenuDialogFragment : MenuDialogFragment<Menu.ForSong>() {
                 requireContext().showToast(R.string.lng_queue_added)
             }
             R.id.action_playlist_add -> musicModel.addToPlaylist(menu.song)
+            R.id.action_favorite -> {
+                val added = favoritesRepository.toggle(menu.song.uid)
+                requireContext()
+                    .showToast(
+                        if (added) R.string.lng_favorite_added else R.string.lng_favorite_removed,
+                    )
+            }
             R.id.action_artist_details -> detailModel.showArtist(menu.song)
             R.id.action_album_details -> detailModel.showAlbum(menu.song.album)
             R.id.action_share -> requireContext().share(menu.song)

@@ -37,6 +37,7 @@ import org.oxycblt.auxio.playback.state.DeferredPlayback
 import org.oxycblt.auxio.playback.state.PlaybackStateManager
 import org.oxycblt.auxio.playback.state.Progression
 import org.oxycblt.auxio.widgets.WidgetComponent
+import org.oxycblt.auxio.wrapped.data.PlaybackHistoryTracker
 import org.oxycblt.musikr.MusicParent
 import org.oxycblt.musikr.Song
 import timber.log.Timber as L
@@ -51,6 +52,7 @@ private constructor(
     sessionHolderFactory: MediaSessionHolder.Factory,
     widgetComponentFactory: WidgetComponent.Factory,
     systemReceiverFactory: SystemPlaybackReceiver.Factory,
+    historyTrackerFactory: PlaybackHistoryTracker.Factory,
 ) : PlaybackStateManager.Listener {
     class Factory
     @Inject
@@ -61,6 +63,7 @@ private constructor(
         private val sessionHolderFactory: MediaSessionHolder.Factory,
         private val widgetComponentFactory: WidgetComponent.Factory,
         private val systemReceiverFactory: SystemPlaybackReceiver.Factory,
+        private val historyTrackerFactory: PlaybackHistoryTracker.Factory,
     ) {
         fun create(context: Context, foregroundListener: ForegroundListener) =
             PlaybackServiceFragment(
@@ -72,6 +75,7 @@ private constructor(
                 sessionHolderFactory,
                 widgetComponentFactory,
                 systemReceiverFactory,
+                historyTrackerFactory,
             )
     }
 
@@ -81,6 +85,7 @@ private constructor(
     private val exoHolder = exoHolderFactory.create()
     private val sessionHolder = sessionHolderFactory.create(context, foregroundListener)
     private val widgetComponent = widgetComponentFactory.create(context)
+    private val historyTracker = historyTrackerFactory.create()
     private val systemReceiver =
         systemReceiverFactory.create(
             context,
@@ -117,6 +122,7 @@ private constructor(
         sessionHolder.attach()
         widgetComponent.attach()
         systemReceiver.attach()
+        historyTracker.attach()
         playbackManager.addListener(this)
         updateAutoStopTimer(playbackManager.progression.isPlaying)
         return sessionHolder.token
@@ -174,6 +180,7 @@ private constructor(
         autoStopJob?.cancel()
         waitJob.cancel()
         playbackManager.removeListener(this)
+        historyTracker.release()
         systemReceiver.release()
         widgetComponent.release()
         sessionHolder.release()

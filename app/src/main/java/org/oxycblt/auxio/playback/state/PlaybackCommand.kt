@@ -65,6 +65,12 @@ interface PlaybackCommand {
 
         fun songs(songs: List<Song>, shuffle: ShuffleMode): PlaybackCommand?
 
+        fun songFromSongs(
+            song: Song,
+            songs: List<Song>,
+            shuffle: ShuffleMode,
+        ): PlaybackCommand?
+
         fun album(album: Album, shuffle: ShuffleMode): PlaybackCommand?
 
         fun artist(artist: Artist, shuffle: ShuffleMode): PlaybackCommand?
@@ -121,6 +127,13 @@ constructor(
 
     override fun songs(songs: List<Song>, shuffle: ShuffleMode) =
         newCommand(null, null, songs, shuffle)
+
+    override fun songFromSongs(song: Song, songs: List<Song>, shuffle: ShuffleMode) =
+        if (songs.isEmpty() || song !in songs) {
+            null
+        } else {
+            newCommand(song, null, songs, shuffle)
+        }
 
     override fun album(album: Album, shuffle: ShuffleMode) =
         newCommand(null, album, listSettings.albumSongSort, shuffle)

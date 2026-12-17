@@ -23,8 +23,8 @@ import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import org.oxycblt.auxio.R
+import org.oxycblt.auxio.home.tabs.HomeTab
 import org.oxycblt.auxio.home.tabs.Tab
-import org.oxycblt.auxio.music.MusicType
 import org.oxycblt.auxio.settings.Settings
 import org.oxycblt.auxio.util.unlikelyToBeNull
 import timber.log.Timber as L
@@ -55,13 +55,13 @@ class HomeSettingsImpl @Inject constructor(@ApplicationContext context: Context)
         get() =
             Tab.fromIntCode(
                 sharedPreferences.getInt(
-                    getString(R.string.set_key_home_tabs),
+                    getString(R.string.set_key_home_tabs_v3),
                     Tab.SEQUENCE_DEFAULT,
                 ),
             ) ?: unlikelyToBeNull(Tab.fromIntCode(Tab.SEQUENCE_DEFAULT))
         set(value) {
             sharedPreferences.edit {
-                putInt(getString(R.string.set_key_home_tabs), Tab.toIntCode(value))
+                putInt(getString(R.string.set_key_home_tabs_v3), Tab.toIntCode(value))
                 apply()
             }
         }
@@ -70,27 +70,69 @@ class HomeSettingsImpl @Inject constructor(@ApplicationContext context: Context)
         get() = sharedPreferences.getBoolean(getString(R.string.set_key_hide_collaborators), false)
 
     override fun migrate() {
+        val v1Key = getString(R.string.set_key_home_tabs)
+        val v2Key = getString(R.string.set_key_home_tabs_v2)
+        val v3Key = getString(R.string.set_key_home_tabs_v3)
+
         if (sharedPreferences.contains(OLD_KEY_LIB_TABS)) {
-            L.d("Migrating tab setting")
+            L.d("Migrating legacy v0 tab setting")
             val oldTabs =
-                Tab.fromIntCode(sharedPreferences.getInt(OLD_KEY_LIB_TABS, Tab.SEQUENCE_DEFAULT))
-                    ?: unlikelyToBeNull(Tab.fromIntCode(Tab.SEQUENCE_DEFAULT))
+                Tab.fromLegacyIntCode(sharedPreferences.getInt(OLD_KEY_LIB_TABS, 0))
+                    ?.toMutableList()
+            if (oldTabs != null) {
+                val playlistIndex = oldTabs.indexOfFirst { it.type == HomeTab.PLAYLISTS }
+                if (playlistIndex > -1) {
+                    oldTabs[playlistIndex] = Tab.Visible(HomeTab.PLAYLISTS)
+                }
+                val migrated =
+                    Tab.appendFolders(Tab.insertWrappedAfterPlaylists(oldTabs.toTypedArray()))
+                sharedPreferences.edit {
+                    putInt(v3Key, Tab.toIntCode(migrated))
+                    remove(OLD_KEY_LIB_TABS)
+                }
+            } else {
+                sharedPreferences.edit { remove(OLD_KEY_LIB_TABS) }
+            }
+        }
 
-            // The playlist tab is now parsed, but it needs to be made visible.
-            val playlistIndex = oldTabs.indexOfFirst { it.type == MusicType.PLAYLISTS }
-            check(playlistIndex > -1) // This should exist, otherwise we are in big trouble
-            oldTabs[playlistIndex] = Tab.Visible(MusicType.PLAYLISTS)
-
+        if (
+            sharedPreferences.contains(v1Key) &&
+                !sharedPreferences.contains(v2Key) &&
+                !sharedPreferences.contains(v3Key)
+        ) {
+            L.d("Migrating v1 tab setting to include Wrapped and Folders")
+            val legacyTabs = Tab.fromLegacyIntCode(sharedPreferences.getInt(v1Key, 0))
+            val migrated =
+                if (legacyTabs != null) {
+                    Tab.appendFolders(Tab.insertWrappedAfterPlaylists(legacyTabs))
+                } else {
+                    unlikelyToBeNull(Tab.fromIntCode(Tab.SEQUENCE_DEFAULT))
+                }
             sharedPreferences.edit {
-                putInt(getString(R.string.set_key_home_tabs), Tab.toIntCode(oldTabs))
-                remove(OLD_KEY_LIB_TABS)
+                putInt(v3Key, Tab.toIntCode(migrated))
+                remove(v1Key)
+            }
+        }
+
+        if (sharedPreferences.contains(v2Key) && !sharedPreferences.contains(v3Key)) {
+            L.d("Migrating v2 tab setting to include Folders")
+            val v2Tabs = Tab.fromLegacyV2IntCode(sharedPreferences.getInt(v2Key, 0))
+            val migrated =
+                if (v2Tabs != null) {
+                    Tab.appendFolders(v2Tabs)
+                } else {
+                    unlikelyToBeNull(Tab.fromIntCode(Tab.SEQUENCE_DEFAULT))
+                }
+            sharedPreferences.edit {
+                putInt(v3Key, Tab.toIntCode(migrated))
+                remove(v2Key)
             }
         }
     }
 
     override fun onSettingChanged(key: String, listener: HomeSettings.Listener) {
         when (key) {
-            getString(R.string.set_key_home_tabs) -> {
+            getString(R.string.set_key_home_tabs_v3) -> {
                 L.d("Dispatching tab setting change")
                 listener.onTabsChanged()
             }

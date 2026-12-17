@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/spacing_medium"
+        android:paddingTop="@dimen/spacing_small"
+        android:paddingBottom="@dimen/spacing_small">
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/sleep_timer_status_card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/spacing_small"
+            android:visibility="gone"
+            app:cardBackgroundColor="?attr/colorPrimaryContainer"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp"
+            tools:visibility="visible">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/spacing_medium"
+                android:paddingVertical="@dimen/spacing_small">
+
+                <TextView
+                    android:id="@+id/sleep_timer_status_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textAppearance="?attr/textAppearanceTitleSmallEmphasized"
+                    android:textColor="?attr/colorOnPrimaryContainer"
+                    tools:text="14:32 remaining" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/sleep_timer_cancel_btn"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/lbl_cancel" />
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/sleep_timer_presets"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:chipSpacingHorizontal="@dimen/spacing_small"
+            app:chipSpacingVertical="@dimen/spacing_tiny">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/sleep_preset_5"
+                style="@style/Widget.Auxio.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/lbl_sleep_5m" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/sleep_preset_10"
+                style="@style/Widget.Auxio.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/lbl_sleep_10m" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/sleep_preset_15"
+                style="@style/Widget.Auxio.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/lbl_sleep_15m" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/sleep_preset_30"
+                style="@style/Widget.Auxio.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/lbl_sleep_30m" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/sleep_preset_45"
+                style="@style/Widget.Auxio.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/lbl_sleep_45m" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/sleep_preset_60"
+                style="@style/Widget.Auxio.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/lbl_sleep_60m" />
+
+        </com.google.android.material.chip.ChipGroup>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sleep_end_of_track_btn"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:text="@string/lbl_sleep_end_of_track" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/sleep_custom_layout"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:hint="@string/lbl_sleep_custom_minutes">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/sleep_custom_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:imeOptions="actionDone"
+                android:inputType="number"
+                android:maxLength="4" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/sleep_fade_switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:checked="true"
+            android:text="@string/lbl_sleep_fade_out" />
+
+    </LinearLayout>
+
+</ScrollView>

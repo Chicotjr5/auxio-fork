@@ -55,6 +55,30 @@ object IntegerTable {
     const val VIEW_TYPE_EDIT_HEADER = 0xA00D
     /** PlaylistSongViewHolder */
     const val VIEW_TYPE_PLAYLIST_SONG = 0xA00E
+    /** WrappedHeroViewHolder */
+    const val VIEW_TYPE_WRAPPED_HERO = 0xA00F
+    /** WrappedHabitsViewHolder */
+    const val VIEW_TYPE_WRAPPED_HABITS = 0xA010
+    /** WrappedSongViewHolder */
+    const val VIEW_TYPE_WRAPPED_SONG = 0xA011
+    /** WrappedArtistViewHolder */
+    const val VIEW_TYPE_WRAPPED_ARTIST = 0xA012
+    /** WrappedAlbumViewHolder */
+    const val VIEW_TYPE_WRAPPED_ALBUM = 0xA013
+    /** WrappedGenreViewHolder */
+    const val VIEW_TYPE_WRAPPED_GENRE = 0xA014
+    /** WrappedPlaylistActionViewHolder */
+    const val VIEW_TYPE_WRAPPED_PLAYLIST_ACTION = 0xA015
+    /** WrappedRecentViewHolder */
+    const val VIEW_TYPE_WRAPPED_RECENT = 0xA016
+    /** SmartPlaylistViewHolder */
+    const val VIEW_TYPE_SMART_PLAYLIST = 0xA017
+    /** FolderViewHolder */
+    const val VIEW_TYPE_FOLDER = 0xA018
+    /** FolderSongViewHolder */
+    const val VIEW_TYPE_FOLDER_SONG = 0xA019
+    /** SmartSongViewHolder */
+    const val VIEW_TYPE_SMART_SONG = 0xA01A
     /** "Music playback" notification code */
     const val PLAYBACK_NOTIFICATION_CODE = 0xA0A0
     /** "Music loading" notification code */

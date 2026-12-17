@@ -27,6 +27,12 @@
             app:summary="@string/set_remember_pause_desc"
             app:title="@string/set_remember_pause" />
 
+        <SwitchPreferenceCompat
+            app:defaultValue="false"
+            app:key="@string/set_key_skip_silence"
+            app:summary="@string/set_skip_silence_desc"
+            app:title="@string/set_skip_silence" />
+
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/set_replay_gain">

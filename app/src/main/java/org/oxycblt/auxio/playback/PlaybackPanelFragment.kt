@@ -29,12 +29,15 @@ import android.view.MenuItem
 import android.view.View
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.Toolbar
+import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.updatePadding
 import androidx.dynamicanimation.animation.SpringForce
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlin.math.abs
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.FragmentPlaybackPanelBinding
@@ -50,13 +53,16 @@ import org.oxycblt.auxio.playback.ui.stepper.StepperOverlay
 import org.oxycblt.auxio.playback.ui.swiper.CarouselTransformer
 import org.oxycblt.auxio.playback.ui.swiper.CoverPagerAdapter
 import org.oxycblt.auxio.playback.ui.swiper.UserAwarePagerCallback
+import org.oxycblt.auxio.smart.FavoritesRepository
 import org.oxycblt.auxio.ui.ViewBindingFragment
 import org.oxycblt.auxio.util.collectImmediately
 import org.oxycblt.auxio.util.dampen
+import org.oxycblt.auxio.util.getAttrColorCompat
 import org.oxycblt.auxio.util.recycler
 import org.oxycblt.auxio.util.showToast
 import org.oxycblt.auxio.util.smoothScrollByPageTo
 import org.oxycblt.auxio.util.systemBarInsetsCompat
+import org.oxycblt.musikr.Music
 import org.oxycblt.musikr.MusicParent
 import org.oxycblt.musikr.Song
 import timber.log.Timber as L
@@ -82,6 +88,9 @@ class PlaybackPanelFragment :
     private val queueModel: QueueViewModel by viewModels()
     private var equalizerLauncher: ActivityResultLauncher<Intent>? = null
     private var userAwarePagerCallback: UserAwarePagerCallback? = null
+
+    @Inject lateinit var sleepTimerManager: SleepTimerManager
+    @Inject lateinit var favoritesRepository: FavoritesRepository
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentPlaybackPanelBinding.inflate(inflater)
@@ -181,6 +190,12 @@ class PlaybackPanelFragment :
         collectImmediately(playbackModel.isPlaying, ::updatePlaying)
         collectImmediately(playbackModel.isShuffled, ::updateShuffled)
         collectImmediately(playbackModel.pagerQueue, ::updatePager)
+        collectImmediately(sleepTimerManager.state, ::updateSleepTimerIcon)
+        collectImmediately(
+            playbackModel.song,
+            favoritesRepository.favoriteAddedMs,
+            ::updateFavoriteIcon,
+        )
     }
 
     // FIXME: Old code!! Maybe not necessary anymore?
@@ -230,27 +245,97 @@ class PlaybackPanelFragment :
     }
 
     override fun onMenuItemClick(item: MenuItem): Boolean {
-        if (item.itemId == R.id.action_open_equalizer) {
-            // Launch the system equalizer app, if possible.
-            L.d("Launching equalizer")
-            val equalizerIntent =
-                Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
-                    // Provide audio session ID so the equalizer can show options for this app
-                    // in particular.
-                    .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, playbackModel.currentAudioSessionId)
-                    // Signal music type so that the equalizer settings are appropriate for
-                    // music playback.
-                    .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
-            try {
-                requireNotNull(equalizerLauncher) { "Equalizer panel launcher was not available" }
-                    .launch(equalizerIntent)
-            } catch (e: ActivityNotFoundException) {
-                requireContext().showToast(R.string.err_no_app)
+        return when (item.itemId) {
+            R.id.action_favorite -> {
+                val song = playbackModel.song.value ?: return true
+                val added = favoritesRepository.toggle(song.uid)
+                requireContext()
+                    .showToast(
+                        if (added) R.string.lng_favorite_added else R.string.lng_favorite_removed,
+                    )
+                true
             }
-            return true
+            R.id.action_sleep_timer -> {
+                SleepTimerDialog().show(childFragmentManager, TAG_SLEEP_TIMER)
+                true
+            }
+            R.id.action_playback_speed -> {
+                PlaybackSpeedDialog().show(childFragmentManager, TAG_PLAYBACK_SPEED)
+                true
+            }
+            R.id.action_open_equalizer -> {
+                // Launch the system equalizer app, if possible.
+                L.d("Launching equalizer")
+                val equalizerIntent =
+                    Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
+                        // Provide audio session ID so the equalizer can show options for this app
+                        // in particular.
+                        .putExtra(
+                            AudioEffect.EXTRA_AUDIO_SESSION,
+                            playbackModel.currentAudioSessionId,
+                        )
+                        // Signal music type so that the equalizer settings are appropriate for
+                        // music playback.
+                        .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+                try {
+                    requireNotNull(equalizerLauncher) {
+                            "Equalizer panel launcher was not available"
+                        }
+                        .launch(equalizerIntent)
+                } catch (e: ActivityNotFoundException) {
+                    requireContext().showToast(R.string.err_no_app)
+                }
+                true
+            }
+            else -> false
         }
+    }
 
-        return false
+    private fun updateSleepTimerIcon(state: SleepTimerState) {
+        val menuItem =
+            requireBinding().playbackToolbar.menu.findItem(R.id.action_sleep_timer) ?: return
+        val icon = menuItem.icon ?: return
+        val wrapped = DrawableCompat.wrap(icon.mutate())
+        if (state is SleepTimerState.Inactive) {
+            val defaultTint =
+                requireContext()
+                    .getAttrColorCompat(androidx.appcompat.R.attr.colorControlNormal)
+                    .defaultColor
+            DrawableCompat.setTint(wrapped, defaultTint)
+        } else {
+            val activeTint =
+                requireContext()
+                    .getAttrColorCompat(androidx.appcompat.R.attr.colorPrimary)
+                    .defaultColor
+            DrawableCompat.setTint(wrapped, activeTint)
+        }
+        menuItem.icon = wrapped
+    }
+
+    private fun updateFavoriteIcon(song: Song?, favorites: Map<Music.UID, Long>) {
+        val menuItem =
+            requireBinding().playbackToolbar.menu.findItem(R.id.action_favorite) ?: return
+        menuItem.isEnabled = song != null
+        val isFav = song != null && song.uid in favorites
+        menuItem.title =
+            getString(if (isFav) R.string.lbl_favorite_remove else R.string.lbl_favorite_add)
+        val iconRes = if (isFav) R.drawable.ic_favorite_24 else R.drawable.ic_favorite_border_24
+        val icon = AppCompatResources.getDrawable(requireContext(), iconRes) ?: return
+        val wrapped = DrawableCompat.wrap(icon.mutate())
+        val tintAttr =
+            if (isFav) {
+                androidx.appcompat.R.attr.colorPrimary
+            } else {
+                androidx.appcompat.R.attr.colorControlNormal
+            }
+        val tint = requireContext().getAttrColorCompat(tintAttr).defaultColor
+        DrawableCompat.setTint(wrapped, tint)
+        menuItem.icon = wrapped
+    }
+
+    private companion object {
+        const val TAG_SLEEP_TIMER = "sleep_timer_dialog"
+        const val TAG_PLAYBACK_SPEED = "playback_speed_dialog"
     }
 
     override fun onSeekConfirmed(positionDs: Long) {

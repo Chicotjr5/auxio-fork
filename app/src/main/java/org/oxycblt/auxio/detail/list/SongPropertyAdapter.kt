@@ -84,6 +84,8 @@ data class SongProperty(@StringRes val name: Int, val value: Value) {
         data class SampleRate(val hz: Int) : Value
 
         data class Decibels(val value: Float) : Value
+
+        data class Text(val value: String) : Value
     }
 }
 
@@ -148,6 +150,9 @@ class SongPropertyViewHolder private constructor(private val binding: ItemSongPr
             is SongProperty.Value.Decibels -> {
                 val value = property.value.value
                 binding.propertyValue.setText(value.formatDb(context))
+            }
+            is SongProperty.Value.Text -> {
+                binding.propertyValue.setText(property.value.value)
             }
         }
     }

@@ -60,6 +60,12 @@ interface PlaybackSettings : Settings<PlaybackSettings.Listener> {
     val rememberPause: Boolean
     /** Whether to always exit when task is removed, even if playing. */
     val exitOnTaskRemoval: Boolean
+    /** Whether to skip silent parts during playback. */
+    var skipSilence: Boolean
+    /** Playback speed multiplier (0.25..3.0). */
+    var playbackSpeed: Float
+    /** Playback pitch multiplier (0.5..2.0). */
+    var playbackPitch: Float
 
     interface Listener {
         /** Called when one of the ReplayGain configurations have changed. */
@@ -70,6 +76,12 @@ interface PlaybackSettings : Settings<PlaybackSettings.Listener> {
 
         /** Called when [pauseOnRepeat] has changed. */
         fun onPauseOnRepeatChanged() {}
+
+        /** Called when [skipSilence] has changed. */
+        fun onSkipSilenceChanged() {}
+
+        /** Called when [playbackSpeed] or [playbackPitch] has changed. */
+        fun onPlaybackParametersChanged() {}
     }
 }
 
@@ -137,6 +149,39 @@ class PlaybackSettingsImpl @Inject constructor(@ApplicationContext context: Cont
     override val exitOnTaskRemoval: Boolean
         get() = sharedPreferences.getBoolean(getString(R.string.set_key_task_exit), false)
 
+    override var skipSilence: Boolean
+        get() = sharedPreferences.getBoolean(getString(R.string.set_key_skip_silence), false)
+        set(value) {
+            sharedPreferences.edit {
+                putBoolean(getString(R.string.set_key_skip_silence), value)
+                apply()
+            }
+        }
+
+    override var playbackSpeed: Float
+        get() =
+            sharedPreferences
+                .getFloat(getString(R.string.set_key_playback_speed), 1.0f)
+                .coerceIn(0.25f, 3.0f)
+        set(value) {
+            sharedPreferences.edit {
+                putFloat(getString(R.string.set_key_playback_speed), value.coerceIn(0.25f, 3.0f))
+                apply()
+            }
+        }
+
+    override var playbackPitch: Float
+        get() =
+            sharedPreferences
+                .getFloat(getString(R.string.set_key_playback_pitch), 1.0f)
+                .coerceIn(0.5f, 2.0f)
+        set(value) {
+            sharedPreferences.edit {
+                putFloat(getString(R.string.set_key_playback_pitch), value.coerceIn(0.5f, 2.0f))
+                apply()
+            }
+        }
+
     override fun migrate() {
         // MusicMode was converted to PlaySong in 3.2.0
         fun Int.migrateMusicMode() =
@@ -200,6 +245,15 @@ class PlaybackSettingsImpl @Inject constructor(@ApplicationContext context: Cont
             getString(R.string.set_key_repeat_pause) -> {
                 L.d("Dispatching pause on repeat change")
                 listener.onPauseOnRepeatChanged()
+            }
+            getString(R.string.set_key_skip_silence) -> {
+                L.d("Dispatching skip silence change")
+                listener.onSkipSilenceChanged()
+            }
+            getString(R.string.set_key_playback_speed),
+            getString(R.string.set_key_playback_pitch) -> {
+                L.d("Dispatching playback parameters change")
+                listener.onPlaybackParametersChanged()
             }
         }
     }

@@ -1,20 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/queue_layout"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:orientation="vertical">
 
-    <org.oxycblt.auxio.list.recycler.AuxioRecyclerView
-        android:id="@+id/queue_recycler"
-        style="@style/Widget.Auxio.RecyclerView.Linear"
+    <LinearLayout
+        android:id="@+id/queue_actions"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        tools:listitem="@layout/item_editable_song" />
+        android:layout_height="wrap_content"
+        android:gravity="end|center_vertical"
+        android:paddingHorizontal="@dimen/spacing_medium">
 
-    <com.google.android.material.divider.MaterialDivider
-        android:id="@+id/queue_divider"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/queue_save_playlist"
+            style="@style/Widget.Material3.Button.TextButton.Icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/lbl_save_queue"
+            app:icon="@drawable/ic_playlist_add_24" />
+
+    </LinearLayout>
+
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-</FrameLayout>
+        <org.oxycblt.auxio.list.recycler.AuxioRecyclerView
+            android:id="@+id/queue_recycler"
+            style="@style/Widget.Auxio.RecyclerView.Linear"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            tools:listitem="@layout/item_editable_song" />
+
+        <com.google.android.material.divider.MaterialDivider
+            android:id="@+id/queue_divider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+    </FrameLayout>
+
+</LinearLayout>

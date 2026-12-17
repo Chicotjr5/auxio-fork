@@ -191,7 +191,7 @@ private constructor(
     private fun getCategoryMediaItems(node: TabNode, maxTabs: Int) =
         when (node) {
             is TabNode.Root -> {
-                val tabs = homeGenerator.tabs()
+                val tabs = homeGenerator.tabs().mapNotNull { it.musicType }
                 if (maxTabs < tabs.size) {
                     tabs.take(maxTabs - 1).map { TabNode.Home(it).toMediaItem(context) } +
                         TabNode.More.toMediaItem(context)
@@ -200,7 +200,11 @@ private constructor(
                 }
             }
             is TabNode.More -> {
-                homeGenerator.tabs().drop(maxTabs - 1).map { TabNode.Home(it).toMediaItem(context) }
+                homeGenerator
+                    .tabs()
+                    .mapNotNull { it.musicType }
+                    .drop(maxTabs - 1)
+                    .map { TabNode.Home(it).toMediaItem(context) }
             }
             is TabNode.Home ->
                 // homeGenerator returns emptyLists

@@ -19,11 +19,16 @@
 package org.oxycblt.auxio.detail
 
 import android.os.Bundle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.launch
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.FragmentDetailBinding
 import org.oxycblt.auxio.detail.list.AlbumDetailListAdapter
@@ -41,6 +46,9 @@ import org.oxycblt.auxio.util.collectImmediately
 import org.oxycblt.auxio.util.getPlural
 import org.oxycblt.auxio.util.navigateSafe
 import org.oxycblt.auxio.util.showToast
+import org.oxycblt.auxio.wrapped.data.ListeningHistoryRepository
+import org.oxycblt.auxio.wrapped.data.SongPlayStats
+import org.oxycblt.auxio.wrapped.ui.WrappedFormatUtil
 import org.oxycblt.musikr.Album
 import org.oxycblt.musikr.Music
 import org.oxycblt.musikr.MusicParent
@@ -58,6 +66,11 @@ class AlbumDetailFragment : DetailFragment<Album, Song>() {
     // as a UID, as that is the only safe way to parcel an album.
     private val args: AlbumDetailFragmentArgs by navArgs()
     private val albumListAdapter = AlbumDetailListAdapter(this)
+
+    @Inject lateinit var historyRepository: ListeningHistoryRepository
+
+    private var baseInfoText: String? = null
+    private var latestStats: List<SongPlayStats> = emptyList()
 
     override fun getDetailListAdapter() = albumListAdapter
 
@@ -83,6 +96,11 @@ class AlbumDetailFragment : DetailFragment<Album, Song>() {
             ::updatePlayback,
         )
         collect(playbackModel.playbackDecision.flow, ::handlePlaybackDecision)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                historyRepository.observeAllSongStats().collect(::updatePlayStats)
+            }
+        }
     }
 
     override fun onDestroyBinding(binding: FragmentDetailBinding) {
@@ -148,8 +166,9 @@ class AlbumDetailFragment : DetailFragment<Album, Song>() {
             val date = album.dates?.resolve(context) ?: context.getString(R.string.def_date)
             val songCount = context.getPlural(R.plurals.fmt_song_count, album.songs.size)
             val duration = album.durationMs.formatDurationMs(true)
-            text = context.getString(R.string.fmt_three, date, songCount, duration)
+            baseInfoText = context.getString(R.string.fmt_three, date, songCount, duration)
         }
+        renderAlbumPlayStats()
 
         binding.detailPlayButton?.setOnClickListener { playbackModel.play(album) }
         binding.detailShuffleButton?.setOnClickListener { playbackModel.shuffle(album) }
@@ -159,6 +178,39 @@ class AlbumDetailFragment : DetailFragment<Album, Song>() {
             playbackModel.parent.value,
             playbackModel.isPlaying.value,
         )
+    }
+
+    private fun updatePlayStats(stats: List<SongPlayStats>) {
+        latestStats = stats
+        renderAlbumPlayStats()
+    }
+
+    private fun renderAlbumPlayStats() {
+        val base = baseInfoText ?: return
+        val album = detailModel.currentAlbum.value ?: return
+        val binding = requireBinding()
+        val uids = album.songs.mapTo(HashSet()) { it.uid }
+        var totalPlays = 0
+        var lastPlayed = 0L
+        for (stat in latestStats) {
+            if (stat.songUid in uids) {
+                totalPlays += stat.playCount
+                if (stat.lastPlayedAtMs > lastPlayed) lastPlayed = stat.lastPlayedAtMs
+            }
+        }
+        binding.detailInfo.text =
+            if (totalPlays > 0) {
+                val ctx = requireContext()
+                val playsStr = ctx.getPlural(R.plurals.fmt_wrapped_plays, totalPlays)
+                val lastStr =
+                    ctx.getString(
+                        R.string.fmt_wrapped_last_played,
+                        WrappedFormatUtil.formatRelativeOrShortDate(ctx, lastPlayed),
+                    )
+                "$base\n${ctx.getString(R.string.fmt_two, playsStr, lastStr)}"
+            } else {
+                base
+            }
     }
 
     private fun updateList(list: List<Item>) {

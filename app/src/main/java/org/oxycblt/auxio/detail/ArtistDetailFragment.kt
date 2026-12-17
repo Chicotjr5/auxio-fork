@@ -20,9 +20,14 @@ package org.oxycblt.auxio.detail
 
 import android.os.Bundle
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.launch
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.FragmentDetailBinding
 import org.oxycblt.auxio.detail.list.ArtistDetailListAdapter
@@ -39,6 +44,9 @@ import org.oxycblt.auxio.util.collectImmediately
 import org.oxycblt.auxio.util.getPlural
 import org.oxycblt.auxio.util.navigateSafe
 import org.oxycblt.auxio.util.showToast
+import org.oxycblt.auxio.wrapped.data.ListeningHistoryRepository
+import org.oxycblt.auxio.wrapped.data.SongPlayStats
+import org.oxycblt.auxio.wrapped.ui.WrappedFormatUtil
 import org.oxycblt.musikr.Album
 import org.oxycblt.musikr.Artist
 import org.oxycblt.musikr.Music
@@ -58,6 +66,11 @@ class ArtistDetailFragment : DetailFragment<Artist, Music>() {
     // as a UID, as that is the only safe way to parcel an artist.
     private val args: ArtistDetailFragmentArgs by navArgs()
     private val artistListAdapter = ArtistDetailListAdapter(this)
+
+    @Inject lateinit var historyRepository: ListeningHistoryRepository
+
+    private var baseInfoText: String? = null
+    private var latestStats: List<SongPlayStats> = emptyList()
 
     override fun getDetailListAdapter() = artistListAdapter
 
@@ -83,6 +96,11 @@ class ArtistDetailFragment : DetailFragment<Artist, Music>() {
             ::updatePlayback,
         )
         collect(playbackModel.playbackDecision.flow, ::handlePlaybackDecision)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                historyRepository.observeAllSongStats().collect(::updatePlayStats)
+            }
+        }
     }
 
     override fun onDestroyBinding(binding: FragmentDetailBinding) {
@@ -141,7 +159,7 @@ class ArtistDetailFragment : DetailFragment<Artist, Music>() {
         binding.detailName.text = name
 
         // Song and album counts map to the info
-        binding.detailInfo.text =
+        baseInfoText =
             context.getString(
                 R.string.fmt_two,
                 if (artist.explicitAlbums.isNotEmpty()) {
@@ -155,6 +173,7 @@ class ArtistDetailFragment : DetailFragment<Artist, Music>() {
                     context.getString(R.string.def_song_count)
                 },
             )
+        renderArtistPlayStats()
 
         if (artist.songs.isNotEmpty()) {
             // Information about the artist's genre(s) map to the sub-head text
@@ -188,6 +207,39 @@ class ArtistDetailFragment : DetailFragment<Artist, Music>() {
             playbackModel.parent.value,
             playbackModel.isPlaying.value,
         )
+    }
+
+    private fun updatePlayStats(stats: List<SongPlayStats>) {
+        latestStats = stats
+        renderArtistPlayStats()
+    }
+
+    private fun renderArtistPlayStats() {
+        val base = baseInfoText ?: return
+        val artist = detailModel.currentArtist.value ?: return
+        val binding = requireBinding()
+        val uids = artist.songs.mapTo(HashSet()) { it.uid }
+        var totalPlays = 0
+        var lastPlayed = 0L
+        for (stat in latestStats) {
+            if (stat.songUid in uids) {
+                totalPlays += stat.playCount
+                if (stat.lastPlayedAtMs > lastPlayed) lastPlayed = stat.lastPlayedAtMs
+            }
+        }
+        binding.detailInfo.text =
+            if (totalPlays > 0) {
+                val ctx = requireContext()
+                val playsStr = ctx.getPlural(R.plurals.fmt_wrapped_plays, totalPlays)
+                val lastStr =
+                    ctx.getString(
+                        R.string.fmt_wrapped_last_played,
+                        WrappedFormatUtil.formatRelativeOrShortDate(ctx, lastPlayed),
+                    )
+                "$base\n${ctx.getString(R.string.fmt_two, playsStr, lastStr)}"
+            } else {
+                base
+            }
     }
 
     private fun updateList(list: List<Item>) {

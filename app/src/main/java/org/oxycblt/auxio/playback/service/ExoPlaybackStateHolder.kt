@@ -27,6 +27,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer
@@ -50,6 +51,7 @@ import kotlinx.coroutines.yield
 import org.oxycblt.auxio.image.ImageSettings
 import org.oxycblt.auxio.music.MusicRepository
 import org.oxycblt.auxio.playback.PlaybackSettings
+import org.oxycblt.auxio.playback.SleepTimerManager
 import org.oxycblt.auxio.playback.persist.PersistenceRepository
 import org.oxycblt.auxio.playback.replaygain.DenormalizedMediaCodecAudioRenderer
 import org.oxycblt.auxio.playback.replaygain.ReplayGainAudioProcessor
@@ -77,6 +79,7 @@ class ExoPlaybackStateHolder(
     private val replayGainProcessor: ReplayGainAudioProcessor,
     private val musicRepository: MusicRepository,
     private val imageSettings: ImageSettings,
+    private val sleepTimerManager: SleepTimerManager,
 ) :
     PlaybackStateHolder,
     Player.Listener,
@@ -86,6 +89,7 @@ class ExoPlaybackStateHolder(
     private val saveJob = Job()
     private val saveScope = CoroutineScope(Dispatchers.IO + saveJob)
     private val restoreScope = CoroutineScope(Dispatchers.IO + saveJob)
+    private val mainScope = CoroutineScope(Dispatchers.Main + saveJob)
     private var currentSaveJob: Job? = null
     private var openAudioEffectSessionId = C.AUDIO_SESSION_ID_UNSET
 
@@ -99,6 +103,12 @@ class ExoPlaybackStateHolder(
         replayGainProcessor.attach()
         playbackSettings.registerListener(this)
         imageSettings.registerListener(this)
+        player.skipSilenceEnabled = playbackSettings.skipSilence
+        player.playbackParameters =
+            PlaybackParameters(playbackSettings.playbackSpeed, playbackSettings.playbackPitch)
+        mainScope.launch {
+            sleepTimerManager.volumeMultiplier.collect { multiplier -> player.volume = multiplier }
+        }
     }
 
     fun release() {
@@ -109,6 +119,7 @@ class ExoPlaybackStateHolder(
         replayGainProcessor.release()
         imageSettings.unregisterListener(this)
         playbackSettings.unregisterListener(this)
+        player.volume = 1f
         player.release()
     }
 
@@ -452,6 +463,9 @@ class ExoPlaybackStateHolder(
         super.onPlayWhenReadyChanged(playWhenReady, reason)
         if (player.playWhenReady) {
             sessionOngoing = true
+            if (!sleepTimerManager.isFadingOut) {
+                player.volume = 1f
+            }
         }
         manageAudioSession()
     }
@@ -559,6 +573,17 @@ class ExoPlaybackStateHolder(
         updatePauseOnRepeat()
     }
 
+    override fun onSkipSilenceChanged() {
+        super.onSkipSilenceChanged()
+        player.skipSilenceEnabled = playbackSettings.skipSilence
+    }
+
+    override fun onPlaybackParametersChanged() {
+        super<PlaybackSettings.Listener>.onPlaybackParametersChanged()
+        player.playbackParameters =
+            PlaybackParameters(playbackSettings.playbackSpeed, playbackSettings.playbackPitch)
+    }
+
     private fun updatePauseOnRepeat() {
         player.pauseAtEndOfMediaItems =
             player.repeatMode == Player.REPEAT_MODE_ONE && playbackSettings.pauseOnRepeat
@@ -656,6 +681,7 @@ class ExoPlaybackStateHolder(
         private val replayGainProcessor: ReplayGainAudioProcessor,
         private val musicRepository: MusicRepository,
         private val imageSettings: ImageSettings,
+        private val sleepTimerManager: SleepTimerManager,
     ) {
         fun create(): ExoPlaybackStateHolder {
             val audioSink =
@@ -702,6 +728,7 @@ class ExoPlaybackStateHolder(
                 replayGainProcessor,
                 musicRepository,
                 imageSettings,
+                sleepTimerManager,
             )
         }
     }

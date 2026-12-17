@@ -22,9 +22,17 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.DialogSongDetailBinding
 import org.oxycblt.auxio.detail.list.SongProperty
@@ -32,6 +40,10 @@ import org.oxycblt.auxio.detail.list.SongPropertyAdapter
 import org.oxycblt.auxio.list.adapter.UpdateInstructions
 import org.oxycblt.auxio.ui.ViewBindingMaterialDialogFragment
 import org.oxycblt.auxio.util.collectImmediately
+import org.oxycblt.auxio.util.getPlural
+import org.oxycblt.auxio.wrapped.data.ListeningHistoryRepository
+import org.oxycblt.auxio.wrapped.data.SongPlayStats
+import org.oxycblt.auxio.wrapped.ui.WrappedFormatUtil
 import org.oxycblt.musikr.Song
 import timber.log.Timber as L
 
@@ -40,6 +52,7 @@ import timber.log.Timber as L
  *
  * @author Alexander Capehart (OxygenCobalt)
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @AndroidEntryPoint
 class SongDetailDialog : ViewBindingMaterialDialogFragment<DialogSongDetailBinding>() {
     private val detailModel: DetailViewModel by activityViewModels()
@@ -47,6 +60,11 @@ class SongDetailDialog : ViewBindingMaterialDialogFragment<DialogSongDetailBindi
     // as a UID, as that is the only safe way to parcel an song.
     private val args: SongDetailDialogArgs by navArgs()
     private val detailAdapter = SongPropertyAdapter()
+
+    @Inject lateinit var historyRepository: ListeningHistoryRepository
+
+    private var currentProps: List<SongProperty> = emptyList()
+    private var currentStats: SongPlayStats? = null
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         DialogSongDetailBinding.inflate(inflater)
@@ -64,6 +82,16 @@ class SongDetailDialog : ViewBindingMaterialDialogFragment<DialogSongDetailBindi
         detailModel.toShow.consume()
         collectImmediately(detailModel.currentSong, ::updateSong)
         collectImmediately(detailModel.currentSongProperties, ::updateSongProperties)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                detailModel.currentSong
+                    .flatMapLatest { song ->
+                        if (song != null) historyRepository.observeSongStats(song.uid)
+                        else flowOf(null)
+                    }
+                    .collect(::updateSongStats)
+            }
+        }
     }
 
     private fun updateSong(song: Song?) {
@@ -75,6 +103,32 @@ class SongDetailDialog : ViewBindingMaterialDialogFragment<DialogSongDetailBindi
     }
 
     private fun updateSongProperties(songProperties: List<SongProperty>) {
-        detailAdapter.update(songProperties, UpdateInstructions.Replace(0))
+        currentProps = songProperties
+        renderProperties()
+    }
+
+    private fun updateSongStats(stats: SongPlayStats?) {
+        currentStats = stats
+        renderProperties()
+    }
+
+    private fun renderProperties() {
+        val props = currentProps.toMutableList()
+        val stats = currentStats
+        if (stats != null && stats.playCount > 0) {
+            val ctx = requireContext()
+            val playsStr = ctx.getPlural(R.plurals.fmt_wrapped_plays, stats.playCount)
+            val lastStr =
+                ctx.getString(
+                    R.string.fmt_wrapped_last_played,
+                    WrappedFormatUtil.formatRelativeOrShortDate(ctx, stats.lastPlayedAtMs),
+                )
+            props +=
+                SongProperty(
+                    R.string.lbl_wrapped_plays,
+                    SongProperty.Value.Text(ctx.getString(R.string.fmt_two, playsStr, lastStr)),
+                )
+        }
+        detailAdapter.update(props, UpdateInstructions.Replace(0))
     }
 }

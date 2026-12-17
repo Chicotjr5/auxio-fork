@@ -43,6 +43,9 @@
             android:id="@+id/show_playlist"
             app:destination="@id/playlist_detail_fragment" />
         <action
+            android:id="@+id/show_smart_playlist"
+            app:destination="@id/smart_playlist_detail_fragment" />
+        <action
             android:id="@+id/open_song_menu"
             app:destination="@id/song_menu_dialog" />
         <action
@@ -162,6 +165,9 @@
         <action
             android:id="@+id/show_playlist"
             app:destination="@id/playlist_detail_fragment" />
+        <action
+            android:id="@+id/show_smart_playlist"
+            app:destination="@id/smart_playlist_detail_fragment" />
         <action
             android:id="@+id/open_song_menu"
             app:destination="@id/song_menu_dialog" />
@@ -407,6 +413,43 @@
         android:name="org.oxycblt.auxio.detail.sort.PlaylistSongSortDialog"
         android:label="playlist_song_sort_dialog"
         tools:layout="@layout/dialog_sort" />
+
+    <fragment
+        android:id="@+id/smart_playlist_detail_fragment"
+        android:name="org.oxycblt.auxio.smart.SmartPlaylistDetailFragment"
+        android:label="smart_playlist_detail_fragment"
+        tools:layout="@layout/fragment_smart_playlist_detail">
+        <argument
+            android:name="smartType"
+            app:argType="string" />
+        <action
+            android:id="@+id/show_song"
+            app:destination="@id/song_detail_dialog" />
+        <action
+            android:id="@+id/show_album"
+            app:destination="@id/album_detail_fragment" />
+        <action
+            android:id="@+id/show_artist"
+            app:destination="@id/artist_detail_fragment" />
+        <action
+            android:id="@+id/show_artist_choices"
+            app:destination="@id/show_artist_choices_dialog" />
+        <action
+            android:id="@+id/open_song_menu"
+            app:destination="@id/song_menu_dialog" />
+        <action
+            android:id="@+id/add_to_playlist"
+            app:destination="@id/add_to_playlist_dialog" />
+        <action
+            android:id="@+id/new_playlist"
+            app:destination="@id/new_playlist_dialog" />
+        <action
+            android:id="@+id/play_from_artist"
+            app:destination="@id/play_from_artist_dialog" />
+        <action
+            android:id="@+id/play_from_genre"
+            app:destination="@id/play_from_genre_dialog" />
+    </fragment>
 
     <dialog
         android:id="@+id/new_playlist_dialog"

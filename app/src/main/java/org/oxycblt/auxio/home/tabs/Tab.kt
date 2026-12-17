@@ -18,36 +18,36 @@
  
 package org.oxycblt.auxio.home.tabs
 
-import org.oxycblt.auxio.music.MusicType
 import timber.log.Timber as L
 
 /**
- * A representation of a library tab suitable for configuration.
+ * A representation of a home tab suitable for configuration.
  *
- * @param type The type of list in the home view this instance corresponds to.
+ * @param type The [HomeTab] in the home view this instance corresponds to.
  * @author Alexander Capehart (OxygenCobalt)
  */
-sealed class Tab(open val type: MusicType) {
+sealed class Tab(open val type: HomeTab) {
     /**
      * A visible tab. This will be visible in the home and tab configuration views.
      *
-     * @param type The type of list in the home view this instance corresponds to.
+     * @param type The [HomeTab] in the home view this instance corresponds to.
      */
-    data class Visible(override val type: MusicType) : Tab(type)
+    data class Visible(override val type: HomeTab) : Tab(type)
 
     /**
-     * A visible tab. This will be visible in the tab configuration view, but not in the home view.
+     * An invisible tab. This will be visible in the tab configuration view, but not in the home
+     * view.
      *
-     * @param type The type of list in the home view this instance corresponds to.
+     * @param type The [HomeTab] in the home view this instance corresponds to.
      */
-    data class Invisible(override val type: MusicType) : Tab(type)
+    data class Invisible(override val type: HomeTab) : Tab(type)
 
     companion object {
         // Like other IO-bound datatypes in Auxio, tabs are stored in a binary format. However, tabs
         // cannot be serialized on their own. Instead, they are saved as a sequence of tabs as shown
         // below:
         //
-        // 0bTAB1_TAB2_TAB3_TAB4_TAB5
+        // 0bTAB1_TAB2_TAB3_TAB4_TAB5_TAB6
         //
         // Where TABN is a chunk representing a tab at position N.
         // Each chunk in a sequence is represented as:
@@ -55,35 +55,42 @@ sealed class Tab(open val type: MusicType) {
         // VTTT
         //
         // Where V is a bit representing the visibility and T is a 3-bit integer representing the
-        // MusicMode for this tab.
+        // HomeTab index for this tab.
 
         /** The maximum index that a well-formed tab sequence should be. */
-        const val MAX_SEQUENCE_IDX = 4
+        const val MAX_SEQUENCE_IDX = 6
+
+        /** The maximum index of the legacy 5-tab sequence format. */
+        private const val LEGACY_MAX_SEQUENCE_IDX = 4
+
+        /** The maximum index of the legacy 6-tab sequence format (without [HomeTab.FOLDERS]). */
+        private const val LEGACY_V2_MAX_SEQUENCE_IDX = 5
 
         /**
-         * The default tab sequence, in integer form. This represents a set of four visible tabs
-         * ordered as "Song", "Album", "Artist", "Genre", and "Playlists
+         * The default tab sequence, in integer form. This represents all seven visible tabs ordered
+         * as "Songs", "Albums", "Artists", "Genres", "Playlists", "Wrapped", and "Folders".
          */
-        const val SEQUENCE_DEFAULT = 0b1000_1001_1010_1011_1100
+        const val SEQUENCE_DEFAULT = 0b1000_1001_1010_1011_1100_1101_1110
 
-        /** Maps between the integer code in the tab sequence and it's [MusicType]. */
+        /** Maps between the integer code in the tab sequence and its [HomeTab]. */
         private val MODE_TABLE =
             arrayOf(
-                MusicType.SONGS,
-                MusicType.ALBUMS,
-                MusicType.ARTISTS,
-                MusicType.GENRES,
-                MusicType.PLAYLISTS,
+                HomeTab.SONGS,
+                HomeTab.ALBUMS,
+                HomeTab.ARTISTS,
+                HomeTab.GENRES,
+                HomeTab.PLAYLISTS,
+                HomeTab.WRAPPED,
+                HomeTab.FOLDERS,
             )
 
         /**
-         * Convert an array of [Tab]s into it's integer representation.
+         * Convert an array of [Tab]s into its integer representation.
          *
-         * @param tabs The array of [Tab]s to convert
-         * @return An integer representation of the [Tab] array
+         * @param tabs The array of [Tab]s to convert.
+         * @return An integer representation of the [Tab] array.
          */
         fun toIntCode(tabs: Array<Tab>): Int {
-            // Like when deserializing, make sure there are no duplicate tabs for whatever reason.
             val distinct = tabs.distinctBy { it.type }
             if (tabs.size != distinct.size) {
                 L.w(
@@ -108,21 +115,68 @@ sealed class Tab(open val type: MusicType) {
         }
 
         /**
-         * Convert a [Tab] integer representation into it's corresponding array of [Tab]s.
+         * Convert a [Tab] integer representation into its corresponding array of [Tab]s.
          *
          * @param intCode The integer representation of the [Tab]s.
-         * @return An array of [Tab]s corresponding to the sequence.
+         * @return An array of [Tab]s corresponding to the sequence, or null if invalid.
          */
-        fun fromIntCode(intCode: Int): Array<Tab>? {
+        fun fromIntCode(intCode: Int): Array<Tab>? = decode(intCode, MAX_SEQUENCE_IDX)
+
+        /**
+         * Decode a legacy 5-tab integer sequence (without [HomeTab.WRAPPED]).
+         *
+         * @param intCode The legacy integer representation.
+         * @return The decoded 5-tab array, or null if invalid.
+         */
+        fun fromLegacyIntCode(intCode: Int): Array<Tab>? = decode(intCode, LEGACY_MAX_SEQUENCE_IDX)
+
+        /**
+         * Decode a legacy 6-tab integer sequence (with [HomeTab.WRAPPED] but without
+         * [HomeTab.FOLDERS]).
+         */
+        fun fromLegacyV2IntCode(intCode: Int): Array<Tab>? =
+            decode(intCode, LEGACY_V2_MAX_SEQUENCE_IDX)
+
+        /**
+         * Insert [Tab.Visible] for [HomeTab.WRAPPED] immediately after [HomeTab.PLAYLISTS] in a
+         * legacy tab array, preserving all existing tabs' order and visibility.
+         */
+        fun insertWrappedAfterPlaylists(legacyTabs: Array<Tab>): Array<Tab> {
+            val filtered =
+                legacyTabs.filterNot { it.type == HomeTab.WRAPPED }.distinctBy { it.type }
+            val result = mutableListOf<Tab>()
+            var inserted = false
+            for (tab in filtered) {
+                result += tab
+                if (tab.type == HomeTab.PLAYLISTS) {
+                    result += Visible(HomeTab.WRAPPED)
+                    inserted = true
+                }
+            }
+            if (!inserted) {
+                result += Visible(HomeTab.WRAPPED)
+            }
+            return result.toTypedArray()
+        }
+
+        /** Append [Tab.Visible] for [HomeTab.FOLDERS] if not already present. */
+        fun appendFolders(tabs: Array<Tab>): Array<Tab> {
+            if (tabs.any { it.type == HomeTab.FOLDERS }) {
+                return tabs
+            }
+            return (tabs.toList() + Visible(HomeTab.FOLDERS)).toTypedArray()
+        }
+
+        private fun decode(intCode: Int, maxIdx: Int): Array<Tab>? {
             val tabs = mutableListOf<Tab>()
+            val validIndices = 0..maxIdx
 
-            // Try to parse a mode for each chunk in the sequence.
-            // If we can't parse one, just skip it.
-            for (shift in (0..MAX_SEQUENCE_IDX * 4).reversed() step 4) {
+            for (shift in (0..maxIdx * 4).reversed() step 4) {
                 val chunk = intCode.shr(shift) and 0b1111
-                val mode = MODE_TABLE.getOrNull(chunk and 7) ?: continue
+                val index = chunk and 7
+                if (index !in validIndices) continue
+                val mode = MODE_TABLE.getOrNull(index) ?: continue
 
-                // Figure out the visibility
                 tabs +=
                     if (chunk and 1.shl(3) != 0) {
                         Visible(mode)
@@ -131,7 +185,6 @@ sealed class Tab(open val type: MusicType) {
                     }
             }
 
-            // Make sure there are no duplicate tabs
             val distinct = tabs.distinctBy { it.type }
             if (tabs.size != distinct.size) {
                 L.w(
@@ -139,9 +192,9 @@ sealed class Tab(open val type: MusicType) {
                 )
             }
 
-            // For safety, return null if we have an empty or larger-than-expected tab array.
-            if (distinct.isEmpty() || distinct.size < MAX_SEQUENCE_IDX) {
-                L.e("Sequence size was ${distinct.size}, which is invalid")
+            val expectedSize = maxIdx + 1
+            if (distinct.size != expectedSize) {
+                L.e("Sequence size was ${distinct.size}, expected $expectedSize")
                 return null
             }
 
