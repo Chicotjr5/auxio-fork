@@ -20,6 +20,7 @@
         android:id="@+id/wrapped_stories_confetti"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:elevation="4dp"
         android:importantForAccessibility="no" />
 
     <LinearLayout
@@ -27,6 +28,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
+        android:elevation="8dp"
         android:orientation="vertical"
         android:paddingHorizontal="@dimen/spacing_medium"
         android:paddingTop="@dimen/spacing_small">

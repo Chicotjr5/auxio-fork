@@ -29,7 +29,7 @@ import android.view.View
 import androidx.appcompat.R as AR
 import com.google.android.material.R as MR
 import kotlin.math.PI
-import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
 import org.oxycblt.auxio.util.getAttrColorCompat
@@ -51,6 +51,7 @@ constructor(
     }
 
     private class Particle(
+        var baseX: Float,
         var x: Float,
         var y: Float,
         var vx: Float,
@@ -61,6 +62,9 @@ constructor(
         val heightPx: Float,
         val shape: Shape,
         val color: Int,
+        val swayAmplitudePx: Float,
+        val swayFreqRadPerSec: Float,
+        val swayPhaseRad: Float,
         var ageSec: Float = 0f,
         val lifetimeSec: Float,
     )
@@ -72,14 +76,14 @@ constructor(
     private var isAnimating = false
 
     private val density = resources.displayMetrics.density
-    private val gravityPx = 560f * density
+    private val gravityPx = 190f * density
     private val palette: IntArray by lazy {
         intArrayOf(
             context.getAttrColorCompat(AR.attr.colorPrimary).defaultColor,
             context.getAttrColorCompat(MR.attr.colorSecondary).defaultColor,
             context.getAttrColorCompat(MR.attr.colorTertiary).defaultColor,
-            context.getAttrColorCompat(MR.attr.colorPrimaryContainer).defaultColor,
-            context.getAttrColorCompat(MR.attr.colorSecondaryContainer).defaultColor,
+            context.getAttrColorCompat(MR.attr.colorOnPrimaryContainer).defaultColor,
+            context.getAttrColorCompat(MR.attr.colorOnSecondaryContainer).defaultColor,
         )
     }
 
@@ -121,9 +125,11 @@ constructor(
         val perSide = PARTICLE_COUNT / 2
         val spanY = cardBounds.height().coerceAtLeast(48f * density)
 
+        val insetX = 4f * density
+
         for (side in 0..1) {
             val isLeft = side == 0
-            val originX = if (isLeft) cardBounds.left else cardBounds.right
+            val originX = if (isLeft) cardBounds.left + insetX else cardBounds.right - insetX
 
             for (i in 0 until perSide) {
                 val fraction = (i + 0.5f) / perSide.toFloat()
@@ -134,41 +140,43 @@ constructor(
                         cardBounds.bottom,
                     )
 
-                // Emit outward from the card sides with a gentle upward arc.
-                val spreadRad = ((Random.nextFloat() - 0.65f) * 1.15f).toDouble()
-                val speed = (220f + Random.nextFloat() * 240f) * density
-                val baseAngle = if (isLeft) PI else 0.0
-                val angle = baseAngle + if (isLeft) -spreadRad else spreadRad
-                val vx = (cos(angle) * speed).toFloat()
-                val vy = (sin(angle) * speed - 90f * density).toFloat()
+                // Emit gently outward from the card sides with a slow upward arc and flutter.
+                val horizSpeed = (40f + Random.nextFloat() * 65f) * density
+                val vx = if (isLeft) -horizSpeed else horizSpeed
+                val upwardBoost = (1f - fraction) * 90f
+                val vy = -(110f + upwardBoost + Random.nextFloat() * 55f) * density
 
                 val shape = if (Random.nextBoolean()) Shape.LINE else Shape.CUBE
                 val sizeDp =
                     if (shape == Shape.CUBE) {
-                        6f + Random.nextFloat() * 4f
+                        7f + Random.nextFloat() * 4f
                     } else {
-                        10f + Random.nextFloat() * 8f
+                        12f + Random.nextFloat() * 7f
                     }
                 val thicknessDp =
                     if (shape == Shape.CUBE) {
                         sizeDp
                     } else {
-                        3f + Random.nextFloat() * 1.5f
+                        3.5f + Random.nextFloat() * 1.5f
                     }
 
                 particles +=
                     Particle(
+                        baseX = originX,
                         x = originX,
                         y = originY,
                         vx = vx,
                         vy = vy,
                         angleDeg = Random.nextFloat() * 360f,
-                        angularVelDegPerSec = (Random.nextFloat() - 0.5f) * 420f,
+                        angularVelDegPerSec = (Random.nextFloat() - 0.5f) * 180f,
                         widthPx = sizeDp * density,
                         heightPx = thicknessDp * density,
                         shape = shape,
                         color = palette[Random.nextInt(palette.size)],
-                        lifetimeSec = 0.95f + Random.nextFloat() * 0.3f,
+                        swayAmplitudePx = (10f + Random.nextFloat() * 12f) * density,
+                        swayFreqRadPerSec = 2.0f + Random.nextFloat() * 1.4f,
+                        swayPhaseRad = Random.nextFloat() * (2f * PI.toFloat()),
+                        lifetimeSec = 1.9f + Random.nextFloat() * 0.7f,
                     )
             }
         }
@@ -194,7 +202,8 @@ constructor(
     }
 
     private fun stepParticles(dt: Float) {
-        val drag = 0.96f
+        val dragX = exp(-2.6f * dt)
+        val dragY = exp(-1.1f * dt)
         val iter = particles.iterator()
         while (iter.hasNext()) {
             val p = iter.next()
@@ -203,9 +212,15 @@ constructor(
                 iter.remove()
                 continue
             }
-            p.vx *= drag
-            p.vy = p.vy * drag + gravityPx * dt
-            p.x += p.vx * dt
+            p.vx *= dragX
+            p.vy = p.vy * dragY + gravityPx * dt
+            p.baseX += p.vx * dt
+            val swayWeight = (p.ageSec / 0.35f).coerceIn(0f, 1f)
+            p.x =
+                p.baseX +
+                    sin(p.ageSec * p.swayFreqRadPerSec + p.swayPhaseRad) *
+                        p.swayAmplitudePx *
+                        swayWeight
             p.y += p.vy * dt
             p.angleDeg = (p.angleDeg + p.angularVelDegPerSec * dt) % 360f
         }
@@ -217,14 +232,17 @@ constructor(
 
         for (p in particles) {
             val progress = (p.ageSec / p.lifetimeSec).coerceIn(0f, 1f)
-            val alpha =
+            val fadeIn = (p.ageSec / 0.08f).coerceIn(0f, 1f)
+            val fadeOut =
                 if (progress < 0.65f) {
                     1f
                 } else {
-                    1f - ((progress - 0.65f) / 0.35f)
+                    val t = 1f - ((progress - 0.65f) / 0.35f)
+                    t * t
                 }
+            val alpha = fadeIn * fadeOut
             paint.color = p.color
-            paint.alpha = (alpha * 235f).toInt().coerceIn(0, 255)
+            paint.alpha = (alpha * 240f).toInt().coerceIn(0, 255)
 
             canvas.save()
             canvas.translate(p.x, p.y)
@@ -239,6 +257,6 @@ constructor(
     }
 
     private companion object {
-        const val PARTICLE_COUNT = 40
+        const val PARTICLE_COUNT = 56
     }
 }

@@ -42,6 +42,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.R as MR
 import com.google.android.material.transition.MaterialSharedAxis
@@ -79,20 +80,26 @@ class WrappedStoriesFragment :
     private var slideCount = 0
     private var progressAnimator: ValueAnimator? = null
     private var cardAnimator: Animator? = null
+    private var animatedCard: View? = null
     private var progressCancelled = false
     private var isAutoPlayEnabled = true
     private var isUserDragging = false
     private var hasAnimatedFirstPage = false
+    private var pendingAnimationPosition = RecyclerView.NO_POSITION
+    private var lastAnimatedPosition = RecyclerView.NO_POSITION
 
     private val pageChangeCallback =
         object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 startProgressFor(position)
                 if (hasAnimatedFirstPage || position > 0) {
-                    hasAnimatedFirstPage = true
-                    animateCardAndConfetti(position)
+                    pendingAnimationPosition = position
+                    if (binding?.wrappedStoriesPager?.scrollState == ViewPager2.SCROLL_STATE_IDLE) {
+                        consumePendingAnimation()
+                    }
                 } else {
                     hasAnimatedFirstPage = true
+                    lastAnimatedPosition = position
                 }
             }
 
@@ -101,6 +108,7 @@ class WrappedStoriesFragment :
                     ViewPager2.SCROLL_STATE_DRAGGING -> {
                         isUserDragging = true
                         progressAnimator?.pause()
+                        cancelCardAnimator()
                     }
                     ViewPager2.SCROLL_STATE_IDLE -> {
                         isUserDragging = false
@@ -108,6 +116,7 @@ class WrappedStoriesFragment :
                         if (isAutoPlayEnabled && isResumed && current < slideCount - 1) {
                             progressAnimator?.resume()
                         }
+                        consumePendingAnimation()
                     }
                     else -> Unit
                 }
@@ -172,8 +181,10 @@ class WrappedStoriesFragment :
 
     override fun onDestroyBinding(binding: FragmentWrappedStoriesBinding) {
         cancelProgressAnimator()
-        cardAnimator?.cancel()
-        cardAnimator = null
+        cancelCardAnimator()
+        pendingAnimationPosition = RecyclerView.NO_POSITION
+        lastAnimatedPosition = RecyclerView.NO_POSITION
+        hasAnimatedFirstPage = false
         binding.wrappedStoriesConfetti.clear()
         progressFills.clear()
         binding.wrappedStoriesPager.unregisterOnPageChangeCallback(pageChangeCallback)
@@ -356,44 +367,71 @@ class WrappedStoriesFragment :
             )
     }
 
+    private fun cancelCardAnimator() {
+        cardAnimator?.cancel()
+        cardAnimator = null
+        animatedCard?.apply {
+            scaleX = 1f
+            scaleY = 1f
+        }
+        animatedCard = null
+    }
+
+    private fun consumePendingAnimation() {
+        val pager = binding?.wrappedStoriesPager ?: return
+        val pos = pendingAnimationPosition
+        if (pos == RecyclerView.NO_POSITION) return
+        if (pager.currentItem != pos) {
+            pendingAnimationPosition = RecyclerView.NO_POSITION
+            return
+        }
+        pendingAnimationPosition = RecyclerView.NO_POSITION
+        if (pos == lastAnimatedPosition) return
+        lastAnimatedPosition = pos
+        hasAnimatedFirstPage = true
+        animateCardAndConfetti(pos)
+    }
+
     private fun animateCardAndConfetti(position: Int, retryCount: Int = 0) {
         val b = binding ?: return
+        if (b.wrappedStoriesPager.currentItem != position) return
         val holder = b.wrappedStoriesPager.recycler().findViewHolderForAdapterPosition(position)
         if (holder == null) {
-            if (retryCount < 2) {
+            if (retryCount < 6) {
                 b.wrappedStoriesPager.post { animateCardAndConfetti(position, retryCount + 1) }
             }
             return
         }
 
         val card = holder.itemView.findViewWithTag<View>("story_card") ?: return
-        cardAnimator?.cancel()
+        cancelCardAnimator()
         if (!ValueAnimator.areAnimatorsEnabled()) {
             card.scaleX = 1f
             card.scaleY = 1f
             return
         }
 
-        card.scaleX = 0.94f
-        card.scaleY = 0.94f
+        animatedCard = card
+        card.scaleX = 0.96f
+        card.scaleY = 0.96f
 
         val expand =
             AnimatorSet().apply {
-                duration = 220L
+                duration = 300L
                 interpolator = FastOutSlowInInterpolator()
                 playTogether(
-                    ObjectAnimator.ofFloat(card, View.SCALE_X, 0.94f, 1.05f),
-                    ObjectAnimator.ofFloat(card, View.SCALE_Y, 0.94f, 1.05f),
+                    ObjectAnimator.ofFloat(card, View.SCALE_X, 0.96f, 1.04f),
+                    ObjectAnimator.ofFloat(card, View.SCALE_Y, 0.96f, 1.04f),
                 )
             }
 
         val contract =
             AnimatorSet().apply {
-                duration = 180L
+                duration = 260L
                 interpolator = AccelerateDecelerateInterpolator()
                 playTogether(
-                    ObjectAnimator.ofFloat(card, View.SCALE_X, 1.05f, 0.98f),
-                    ObjectAnimator.ofFloat(card, View.SCALE_Y, 1.05f, 0.98f),
+                    ObjectAnimator.ofFloat(card, View.SCALE_X, 1.04f, 0.97f),
+                    ObjectAnimator.ofFloat(card, View.SCALE_Y, 1.04f, 0.97f),
                 )
                 addListener(
                     object : AnimatorListenerAdapter() {
@@ -406,11 +444,11 @@ class WrappedStoriesFragment :
 
         val settle =
             AnimatorSet().apply {
-                duration = 180L
+                duration = 280L
                 interpolator = DecelerateInterpolator()
                 playTogether(
-                    ObjectAnimator.ofFloat(card, View.SCALE_X, 0.98f, 1.0f),
-                    ObjectAnimator.ofFloat(card, View.SCALE_Y, 0.98f, 1.0f),
+                    ObjectAnimator.ofFloat(card, View.SCALE_X, 0.97f, 1.0f),
+                    ObjectAnimator.ofFloat(card, View.SCALE_Y, 0.97f, 1.0f),
                 )
             }
 
@@ -467,6 +505,6 @@ class WrappedStoriesFragment :
     }
 
     private companion object {
-        const val AUTO_ADVANCE_MS = 7_000L
+        const val AUTO_ADVANCE_MS = 5_000L
     }
 }

@@ -6,7 +6,8 @@
     android:layout_height="match_parent"
     android:clipChildren="false"
     android:clipToPadding="false"
-    android:padding="@dimen/spacing_large">
+    android:paddingHorizontal="36dp"
+    android:paddingVertical="@dimen/spacing_large">
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/story_entity_card"

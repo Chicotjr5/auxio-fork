@@ -6,7 +6,8 @@
     android:layout_height="match_parent"
     android:clipChildren="false"
     android:clipToPadding="false"
-    android:padding="@dimen/spacing_large">
+    android:paddingHorizontal="36dp"
+    android:paddingVertical="@dimen/spacing_large">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -39,7 +40,8 @@
                     android:layout_height="wrap_content"
                     android:gravity="center_horizontal"
                     android:orientation="vertical"
-                    android:padding="@dimen/spacing_large">
+                    android:paddingHorizontal="@dimen/spacing_mid_large"
+                    android:paddingVertical="@dimen/spacing_large">
 
                     <TextView
                         android:layout_width="match_parent"
@@ -125,8 +127,8 @@
 
                             <org.oxycblt.auxio.image.CoverView
                                 android:id="@+id/story_summary_song_cover"
-                                android:layout_width="112dp"
-                                android:layout_height="112dp"
+                                android:layout_width="96dp"
+                                android:layout_height="96dp"
                                 android:layout_marginTop="@dimen/spacing_tiny"
                                 app:enablePlaybackIndicator="false"
                                 app:enableSelectionBadge="false"
@@ -167,8 +169,8 @@
 
                             <org.oxycblt.auxio.image.CoverView
                                 android:id="@+id/story_summary_album_cover"
-                                android:layout_width="112dp"
-                                android:layout_height="112dp"
+                                android:layout_width="96dp"
+                                android:layout_height="96dp"
                                 android:layout_marginTop="@dimen/spacing_tiny"
                                 app:enablePlaybackIndicator="false"
                                 app:enableSelectionBadge="false"

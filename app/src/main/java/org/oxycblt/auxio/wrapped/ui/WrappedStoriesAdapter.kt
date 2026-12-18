@@ -120,6 +120,10 @@ class WrappedStoriesAdapter(private val listener: Listener) :
         }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        holder.itemView.findViewWithTag<View>("story_card")?.apply {
+            scaleX = 1f
+            scaleY = 1f
+        }
         when (val slide = slides[position]) {
             is WrappedStorySlide.Intro -> (holder as IntroViewHolder).bind(slide.summary)
             is WrappedStorySlide.TopArtist -> (holder as TopEntityViewHolder).bindArtists(slide)
