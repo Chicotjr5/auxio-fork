@@ -79,6 +79,8 @@ object IntegerTable {
     const val VIEW_TYPE_FOLDER_SONG = 0xA019
     /** SmartSongViewHolder */
     const val VIEW_TYPE_SMART_SONG = 0xA01A
+    /** WrappedMostSkippedViewHolder */
+    const val VIEW_TYPE_WRAPPED_MOST_SKIPPED = 0xA01B
     /** "Music playback" notification code */
     const val PLAYBACK_NOTIFICATION_CODE = 0xA0A0
     /** "Music loading" notification code */
@@ -177,4 +179,6 @@ object IntegerTable {
     const val FILTER_MODE_INCLUDE = 0xA129
     /** LocationMode.FileSystem */
     const val FILTER_MODE_EXCLUDE = 0xA12A
+    /** ActionMode.Favorite */
+    const val ACTION_MODE_FAVORITE = 0xA12B
 }

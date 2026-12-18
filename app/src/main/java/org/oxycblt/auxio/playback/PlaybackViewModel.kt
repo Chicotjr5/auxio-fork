@@ -94,6 +94,10 @@ constructor(
     val currentBarAction: StateFlow<ActionMode>
         field = MutableStateFlow(playbackSettings.barAction)
 
+    /** Whether swiping the cover in the playback panel changes tracks. */
+    val swipeCover: StateFlow<Boolean>
+        field = MutableStateFlow(playbackSettings.swipeCover)
+
     /**
      * A [OpenPanel] command that is awaiting a view capable of responding to it. Null if none
      * currently.
@@ -204,6 +208,10 @@ constructor(
 
     override fun onBarActionChanged() {
         currentBarAction.value = playbackSettings.barAction
+    }
+
+    override fun onSwipeCoverChanged() {
+        swipeCover.value = playbackSettings.swipeCover
     }
 
     // --- PLAYING FUNCTIONS ---

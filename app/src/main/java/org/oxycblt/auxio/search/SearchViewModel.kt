@@ -37,6 +37,7 @@ import org.oxycblt.auxio.music.MusicRepository
 import org.oxycblt.auxio.music.MusicType
 import org.oxycblt.auxio.playback.PlaySong
 import org.oxycblt.auxio.playback.PlaybackSettings
+import org.oxycblt.auxio.smart.FavoritesRepository
 import org.oxycblt.musikr.Library
 import org.oxycblt.musikr.Song
 import timber.log.Timber as L
@@ -54,6 +55,7 @@ constructor(
     private val searchEngine: SearchEngine,
     private val searchSettings: SearchSettings,
     private val playbackSettings: PlaybackSettings,
+    private val favoritesRepository: FavoritesRepository,
 ) : ViewModel(), MusicRepository.UpdateListener {
     private var lastQuery: String? = null
     private var currentSearchJob: Job? = null
@@ -61,6 +63,12 @@ constructor(
     /** The results of the last [search] call, if any. */
     val searchResults: StateFlow<List<Item>>
         field = MutableStateFlow(listOf<Item>())
+
+    val recentQueries: StateFlow<List<String>>
+        field = MutableStateFlow(searchSettings.recentQueries)
+
+    val onlyFavorites: StateFlow<Boolean>
+        field = MutableStateFlow(searchSettings.onlyFavorites)
 
     /** The [PlaySong] instructions to use when playing a [Song]. */
     val playWith
@@ -109,23 +117,40 @@ constructor(
 
     private suspend fun searchImpl(library: Library, query: String): List<Item> {
         val filters = searchSettings.filters
+        val favoritesOnly = onlyFavorites.value
+        val favUids = favoritesRepository.favoriteAddedMs.value.keys
+
+        val sourceSongs =
+            if (favoritesOnly) library.songs.filter { it.uid in favUids } else library.songs
+        val sourceAlbums =
+            if (favoritesOnly) library.albums.filter { it.songs.any { s -> s.uid in favUids } }
+            else library.albums
+        val sourceArtists =
+            if (favoritesOnly) library.artists.filter { it.songs.any { s -> s.uid in favUids } }
+            else library.artists
+        val sourceGenres =
+            if (favoritesOnly) library.genres.filter { it.songs.any { s -> s.uid in favUids } }
+            else library.genres
+        val sourcePlaylists =
+            if (favoritesOnly) library.playlists.filter { it.songs.any { s -> s.uid in favUids } }
+            else library.playlists
 
         val items =
             if (!filters.isEmpty()) {
                 SearchEngine.Items(
-                    songs = if (MusicType.SONGS in filters) library.songs else null,
-                    albums = if (MusicType.ALBUMS in filters) library.albums else null,
-                    artists = if (MusicType.ARTISTS in filters) library.artists else null,
-                    genres = if (MusicType.GENRES in filters) library.genres else null,
-                    playlists = if (MusicType.PLAYLISTS in filters) library.playlists else null,
+                    songs = if (MusicType.SONGS in filters) sourceSongs else null,
+                    albums = if (MusicType.ALBUMS in filters) sourceAlbums else null,
+                    artists = if (MusicType.ARTISTS in filters) sourceArtists else null,
+                    genres = if (MusicType.GENRES in filters) sourceGenres else null,
+                    playlists = if (MusicType.PLAYLISTS in filters) sourcePlaylists else null,
                 )
             } else {
                 SearchEngine.Items(
-                    songs = library.songs,
-                    albums = library.albums,
-                    artists = library.artists,
-                    genres = library.genres,
-                    playlists = library.playlists,
+                    songs = sourceSongs,
+                    albums = sourceAlbums,
+                    artists = sourceArtists,
+                    genres = sourceGenres,
+                    playlists = sourcePlaylists,
                 )
             }
 
@@ -191,11 +216,43 @@ constructor(
      * @param filters The new filters to use.
      */
     fun updateFilters(filters: Set<MusicType>) {
+        if (searchSettings.filters == filters) return
         searchSettings.filters = filters
         search(lastQuery)
     }
 
+    fun setOnlyFavorites(enabled: Boolean) {
+        if (onlyFavorites.value == enabled) return
+        searchSettings.onlyFavorites = enabled
+        onlyFavorites.value = enabled
+        search(lastQuery)
+    }
+
+    fun saveRecentQuery(query: String) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return
+        val updated = buildList {
+            add(trimmed)
+            addAll(searchSettings.recentQueries.filterNot { it.equals(trimmed, true) })
+        }
+            .take(MAX_RECENT)
+        searchSettings.recentQueries = updated
+        recentQueries.value = searchSettings.recentQueries
+    }
+
+    fun removeRecentQuery(query: String) {
+        val updated = searchSettings.recentQueries.filterNot { it == query }
+        searchSettings.recentQueries = updated
+        recentQueries.value = searchSettings.recentQueries
+    }
+
+    fun clearRecentQueries() {
+        searchSettings.recentQueries = emptyList()
+        recentQueries.value = emptyList()
+    }
+
     private companion object {
+        const val MAX_RECENT = 10
         val SORT = Sort(Sort.Mode.ByName, Sort.Direction.ASCENDING)
     }
 }

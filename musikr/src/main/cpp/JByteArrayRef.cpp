@@ -18,14 +18,26 @@
  
 #include "JByteArrayRef.h"
 
+#include <limits>
+#include <stdexcept>
+
+#include "util.h"
+
 JByteArrayRef::JByteArrayRef(JNIEnv *env, TagLib::ByteVector &data) : env(env) {
+    if (data.size()
+            > static_cast<size_t>(std::numeric_limits < jsize > ::max())) {
+        throw std::length_error("ByteVector exceeds maximum JNI array size");
+    }
     auto size = static_cast<jsize>(data.size());
     array = env->NewByteArray(size);
-    if (array == nullptr) {
+    if (array == nullptr || env->ExceptionCheck()) {
         throw std::runtime_error("array failed to allocate");
     }
-    env->SetByteArrayRegion(array, 0, static_cast<jsize>(size),
-            reinterpret_cast<const jbyte*>(data.data()));
+    if (size > 0 && data.data() != nullptr) {
+        env->SetByteArrayRegion(array, 0, size,
+                reinterpret_cast<const jbyte*>(data.data()));
+        checkJniException(env, "SetByteArrayRegion failed");
+    }
 }
 
 JByteArrayRef::JByteArrayRef(JNIEnv *env, jbyteArray array) : env(env), array(
@@ -37,10 +49,20 @@ JByteArrayRef::~JByteArrayRef() {
 }
 
 TagLib::ByteVector JByteArrayRef::copy() {
+    if (array == nullptr) {
+        throw std::runtime_error("Cannot copy null byte array");
+    }
     jsize length = env->GetArrayLength(array);
-    auto data = env->GetByteArrayElements(array, nullptr);
-    TagLib::ByteVector byteVector(reinterpret_cast<const char*>(data), length);
-    env->ReleaseByteArrayElements(array, data, JNI_ABORT);
+    checkJniException(env, "GetArrayLength failed");
+    if (length < 0) {
+        throw std::runtime_error("Negative byte array length");
+    }
+    TagLib::ByteVector byteVector(static_cast<unsigned int>(length), 0);
+    if (length > 0) {
+        env->GetByteArrayRegion(array, 0, length,
+                reinterpret_cast<jbyte*>(byteVector.data()));
+        checkJniException(env, "GetByteArrayRegion failed");
+    }
     return byteVector;
 }
 

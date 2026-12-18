@@ -24,18 +24,23 @@ import androidx.activity.OnBackPressedCallback
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
+import androidx.recyclerview.widget.ItemTouchHelper
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.FragmentFoldersBinding
 import org.oxycblt.auxio.home.HomeViewModel
 import org.oxycblt.auxio.home.tabs.HomeTab
 import org.oxycblt.auxio.list.ListViewModel
 import org.oxycblt.auxio.list.adapter.UpdateInstructions
+import org.oxycblt.auxio.list.recycler.SwipeToQueueCallback
 import org.oxycblt.auxio.music.MusicViewModel
 import org.oxycblt.auxio.playback.PlaySong
 import org.oxycblt.auxio.playback.PlaybackViewModel
+import org.oxycblt.auxio.smart.FavoritesRepository
 import org.oxycblt.auxio.ui.ViewBindingFragment
 import org.oxycblt.auxio.util.collectImmediately
+import org.oxycblt.auxio.util.showToast
 import org.oxycblt.musikr.MusicParent
 import org.oxycblt.musikr.Song
 
@@ -48,6 +53,8 @@ class FoldersFragment : ViewBindingFragment<FragmentFoldersBinding>(), FoldersAd
     private val listModel: ListViewModel by activityViewModels()
 
     private val foldersAdapter = FoldersAdapter(this)
+    @Inject lateinit var favoritesRepository: FavoritesRepository
+    private var swipeHelper: ItemTouchHelper? = null
     private var lastLocation: FolderLocation? = null
     private var backCallback: OnBackPressedCallback? = null
 
@@ -58,6 +65,22 @@ class FoldersFragment : ViewBindingFragment<FragmentFoldersBinding>(), FoldersAd
         super.onBindingCreated(binding, savedInstanceState)
 
         binding.homeFoldersRecycler.adapter = foldersAdapter
+        swipeHelper =
+            SwipeToQueueCallback.attach(
+                recyclerView = binding.homeFoldersRecycler,
+                songForPosition = { pos ->
+                    (foldersAdapter.currentList.getOrNull(pos) as? FolderListItem.SongRow)?.song
+                },
+                canSwipe = { true },
+                onPlayNext = { song ->
+                    playbackModel.playNext(song)
+                    context?.showToast(R.string.lng_play_next_added)
+                },
+                onAddToQueue = { song ->
+                    playbackModel.addToQueue(song)
+                    context?.showToast(R.string.lng_queue_added)
+                },
+            )
         binding.foldersUpBtn.setOnClickListener { foldersModel.navigateUp() }
         binding.foldersPlayBtn.setOnClickListener {
             val songs = foldersModel.state.value.allSongsRecursive
@@ -82,6 +105,9 @@ class FoldersFragment : ViewBindingFragment<FragmentFoldersBinding>(), FoldersAd
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, callback)
 
         collectImmediately(foldersModel.state, ::updateState)
+        collectImmediately(favoritesRepository.favoriteAddedMs) { favs ->
+            foldersAdapter.setFavorites(favs.keys)
+        }
         collectImmediately(homeModel.currentTabType) { updateBackEnabled() }
         collectImmediately(
             playbackModel.song,
@@ -93,6 +119,8 @@ class FoldersFragment : ViewBindingFragment<FragmentFoldersBinding>(), FoldersAd
 
     override fun onDestroyBinding(binding: FragmentFoldersBinding) {
         super.onDestroyBinding(binding)
+        swipeHelper?.attachToRecyclerView(null)
+        swipeHelper = null
         binding.homeFoldersRecycler.adapter = null
         backCallback = null
     }

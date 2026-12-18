@@ -17,8 +17,19 @@
  */
  
 #include "JClassRef.h"
+
+#include <stdexcept>
+#include <string>
+
+#include "util.h"
+
 JClassRef::JClassRef(JNIEnv *env, const char *classpath) : env(env) {
     clazz = env->FindClass(classpath);
+    if (clazz == nullptr || env->ExceptionCheck()) {
+        throw std::runtime_error(
+                std::string("Failed to find class: ")
+                        + (classpath ? classpath : "null"));
+    }
 }
 
 JClassRef::~JClassRef() {
@@ -26,7 +37,16 @@ JClassRef::~JClassRef() {
 }
 
 jmethodID JClassRef::method(const char *name, const char *signature) {
-    return env->GetMethodID(clazz, name, signature);
+    if (clazz == nullptr) {
+        throw std::runtime_error("Cannot look up method on null class");
+    }
+    jmethodID id = env->GetMethodID(clazz, name, signature);
+    if (id == nullptr || env->ExceptionCheck()) {
+        throw std::runtime_error(
+                std::string("Failed to find method: ")
+                        + (name ? name : "null"));
+    }
+    return id;
 }
 
 jclass& JClassRef::operator*() {

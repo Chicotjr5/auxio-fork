@@ -17,11 +17,14 @@
  */
  
 #include <jni.h>
+#include <cstdint>
+#include <cstring>
 #include <string>
 #include "JInputStream.h"
 #include "JClassRef.h"
 #include "JMetadataBuilder.h"
 #include "JObjectRef.h"
+#include "JStringRef.h"
 #include "util.h"
 
 #include "taglib/fileref.h"
@@ -240,7 +243,11 @@ static jobject metadataResultSuccess(JNIEnv *env, jobject metadata) {
             "org/oxycblt/musikr/metadata/MetadataResult$Success" };
     jmethodID jInitMethod = jSuccessClass.method("<init>",
             "(Lorg/oxycblt/musikr/metadata/Metadata;)V");
-    return env->NewObject(*jSuccessClass, jInitMethod, metadata);
+    jobject result = env->NewObject(*jSuccessClass, jInitMethod, metadata);
+    if (result == nullptr || env->ExceptionCheck()) {
+        throw std::runtime_error("Failed to create MetadataResult.Success");
+    }
+    return result;
 }
 
 static jobject metadataResultObject(JNIEnv *env, const char *classpath) {
@@ -248,7 +255,16 @@ static jobject metadataResultObject(JNIEnv *env, const char *classpath) {
     std::string signature = std::string("L") + classpath + ";";
     jfieldID jInstanceField = env->GetStaticFieldID(*jObjectClass, "INSTANCE",
             signature.c_str());
-    return env->GetStaticObjectField(*jObjectClass, jInstanceField);
+    if (jInstanceField == nullptr || env->ExceptionCheck()) {
+        throw std::runtime_error(
+                std::string("Failed to find INSTANCE field on ") + classpath);
+    }
+    jobject instance = env->GetStaticObjectField(*jObjectClass, jInstanceField);
+    if (instance == nullptr || env->ExceptionCheck()) {
+        throw std::runtime_error(
+                std::string("Failed to read INSTANCE field on ") + classpath);
+    }
+    return instance;
 }
 
 static jobject metadataResultNoMetadata(JNIEnv *env) {
@@ -318,6 +334,81 @@ Java_org_oxycblt_musikr_metadata_TagLibJNI_openNative(JNIEnv *env,
     } catch (std::exception &e) {
         LOGE("Unable to parse metadata in %s: %s", name.c_str(), e.what());
         delete overriddenFile;
-        return metadataResultProviderFailed(env);
+        if (env->ExceptionCheck()) {
+            env->ExceptionDescribe();
+            env->ExceptionClear();
+        }
+        try {
+            return metadataResultProviderFailed(env);
+        } catch (std::exception &inner) {
+            LOGE("Unable to construct ProviderFailed result: %s", inner.what());
+            return nullptr;
+        }
+    }
+}
+
+static TagLib::String jstringToTagLib(JNIEnv *env, jstring jStr) {
+    if (jStr == nullptr) {
+        return TagLib::String();
+    }
+    jsize len = env->GetStringLength(jStr);
+    checkJniException(env, "GetStringLength failed");
+    if (len <= 0) {
+        return TagLib::String();
+    }
+    const jchar *chars = env->GetStringChars(jStr, nullptr);
+    if (chars == nullptr || env->ExceptionCheck()) {
+        if (chars != nullptr) {
+            env->ReleaseStringChars(jStr, chars);
+        }
+        throw std::runtime_error("GetStringChars failed");
+    }
+    TagLib::ByteVector bytes(reinterpret_cast<const char*>(chars),
+            static_cast<unsigned int>(len) * 2U);
+    env->ReleaseStringChars(jStr, chars);
+    uint16_t endianProbe = 1;
+    bool isBigEndian = *reinterpret_cast<const uint8_t*>(&endianProbe) == 0;
+    return TagLib::String(bytes,
+            isBigEndian ? TagLib::String::UTF16BE : TagLib::String::UTF16LE);
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_org_oxycblt_musikr_metadata_TagLibJNI_writeTagsNative(JNIEnv *env,
+        jobject /* this */,
+        jstring jFilePath,
+        jstring jTitle,
+        jstring jArtist,
+        jstring jAlbum,
+        jstring jGenre) {
+    try {
+        if (jFilePath == nullptr) {
+            return JNI_FALSE;
+        }
+        TagLib::String filePath = jstringToTagLib(env, jFilePath);
+        TagLib::FileRef fileRef(filePath.toCString(true), false);
+        if (fileRef.isNull() || fileRef.tag() == nullptr) {
+            return JNI_FALSE;
+        }
+        TagLib::Tag *tag = fileRef.tag();
+        if (jTitle != nullptr) {
+            tag->setTitle(jstringToTagLib(env, jTitle));
+        }
+        if (jArtist != nullptr) {
+            tag->setArtist(jstringToTagLib(env, jArtist));
+        }
+        if (jAlbum != nullptr) {
+            tag->setAlbum(jstringToTagLib(env, jAlbum));
+        }
+        if (jGenre != nullptr) {
+            tag->setGenre(jstringToTagLib(env, jGenre));
+        }
+        return fileRef.save() ? JNI_TRUE : JNI_FALSE;
+    } catch (std::exception &e) {
+        LOGE("Unable to write tags: %s", e.what());
+        if (env->ExceptionCheck()) {
+            env->ExceptionDescribe();
+            env->ExceptionClear();
+        }
+        return JNI_FALSE;
     }
 }

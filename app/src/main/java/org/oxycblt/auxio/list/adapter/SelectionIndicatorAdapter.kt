@@ -22,7 +22,13 @@ import android.view.View
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import org.oxycblt.musikr.Music
+import org.oxycblt.musikr.Song
 import timber.log.Timber as L
+
+/** Implemented by song [RecyclerView.ViewHolder]s that can display a favorite star/heart badge. */
+interface FavoriteIndicator {
+    fun updateFavoriteIndicator(isFavorite: Boolean)
+}
 
 /**
  * A [PlayingIndicatorAdapter] that also supports indicating the selection status of a group of
@@ -35,11 +41,29 @@ abstract class SelectionIndicatorAdapter<T, VH : RecyclerView.ViewHolder>(
     diffCallback: DiffUtil.ItemCallback<T>,
 ) : PlayingIndicatorAdapter<T, VH>(diffCallback) {
     private var selectedItems = setOf<T>()
+    private var favoriteUids = setOf<Music.UID>()
 
     override fun onBindViewHolder(holder: VH, position: Int, payloads: List<Any>) {
         super.onBindViewHolder(holder, position, payloads)
+        val item = currentList[position]
         if (holder is ViewHolder) {
-            holder.updateSelectionIndicator(selectedItems.contains(currentList[position]))
+            holder.updateSelectionIndicator(selectedItems.contains(item))
+        }
+        if (holder is FavoriteIndicator && item is Song) {
+            holder.updateFavoriteIndicator(item.uid in favoriteUids)
+        }
+    }
+
+    fun setFavorites(uids: Set<Music.UID>) {
+        val oldFavorites = favoriteUids
+        val newFavorites = uids.toSet()
+        if (newFavorites == oldFavorites) return
+        favoriteUids = newFavorites
+        for (i in currentList.indices) {
+            val item = currentList[i] as? Song ?: continue
+            if ((item.uid in oldFavorites) xor (item.uid in newFavorites)) {
+                notifyItemChanged(i, PAYLOAD_FAVORITE_INDICATOR_CHANGED)
+            }
         }
     }
 
@@ -86,5 +110,6 @@ abstract class SelectionIndicatorAdapter<T, VH : RecyclerView.ViewHolder>(
 
     private companion object {
         val PAYLOAD_SELECTION_INDICATOR_CHANGED = Any()
+        val PAYLOAD_FAVORITE_INDICATOR_CHANGED = Any()
     }
 }

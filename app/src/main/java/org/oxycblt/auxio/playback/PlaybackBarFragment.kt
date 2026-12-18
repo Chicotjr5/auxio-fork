@@ -18,18 +18,29 @@
  
 package org.oxycblt.auxio.playback
 
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.View
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
+import androidx.appcompat.widget.TooltipCompat
 import androidx.fragment.app.activityViewModels
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.FragmentPlaybackBarBinding
 import org.oxycblt.auxio.detail.DetailViewModel
 import org.oxycblt.auxio.music.resolve
 import org.oxycblt.auxio.music.resolveNames
 import org.oxycblt.auxio.playback.state.RepeatMode
+import org.oxycblt.auxio.smart.FavoritesRepository
 import org.oxycblt.auxio.ui.ViewBindingFragment
 import org.oxycblt.auxio.util.collectImmediately
+import org.oxycblt.auxio.util.showToast
 import org.oxycblt.musikr.Song
 import timber.log.Timber as L
 
@@ -42,6 +53,8 @@ import timber.log.Timber as L
 class PlaybackBarFragment : ViewBindingFragment<FragmentPlaybackBarBinding>() {
     private val playbackModel: PlaybackViewModel by activityViewModels()
     private val detailModel: DetailViewModel by activityViewModels()
+    @Inject lateinit var favoritesRepository: FavoritesRepository
+    private var favoriteAnimator: AnimatorSet? = null
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentPlaybackBarBinding.inflate(inflater)
@@ -78,10 +91,17 @@ class PlaybackBarFragment : ViewBindingFragment<FragmentPlaybackBarBinding>() {
             playbackModel.isShuffled,
             ::updateBarAction,
         )
+        collectImmediately(playbackModel.song, favoritesRepository.favoriteAddedMs) { _, _ ->
+            if (playbackModel.currentBarAction.value == ActionMode.FAVORITE) {
+                updateFavoriteBarAction()
+            }
+        }
     }
 
     override fun onDestroyBinding(binding: FragmentPlaybackBarBinding) {
         super.onDestroyBinding(binding)
+        favoriteAnimator?.cancel()
+        favoriteAnimator = null
         binding.playbackSecondaryAction.clearPendingIcon()
         // Marquee elements leak if they are not disabled when the views are destroyed.
         binding.playbackSong.isSelected = false
@@ -116,6 +136,18 @@ class PlaybackBarFragment : ViewBindingFragment<FragmentPlaybackBarBinding>() {
         isShuffled: Boolean,
     ) {
         val binding = requireBinding()
+        if (
+            binding.playbackSecondaryAction.tag != actionMode && actionMode != ActionMode.FAVORITE
+        ) {
+            favoriteAnimator?.cancel()
+            favoriteAnimator = null
+            binding.playbackSecondaryAction.apply {
+                scaleX = 1f
+                scaleY = 1f
+                isEnabled = true
+                TooltipCompat.setTooltipText(this, null)
+            }
+        }
         when (actionMode) {
             ActionMode.NEXT -> {
                 L.d("Using skip next action")
@@ -153,6 +185,78 @@ class PlaybackBarFragment : ViewBindingFragment<FragmentPlaybackBarBinding>() {
                     isChecked = isShuffled
                 }
             }
+            ActionMode.FAVORITE -> {
+                L.d("Using favorite action")
+                binding.playbackSecondaryAction.apply {
+                    if (tag != actionMode) {
+                        setOnClickListener {
+                            val current = playbackModel.song.value ?: return@setOnClickListener
+                            val added = favoritesRepository.toggle(current.uid)
+                            animateFavoriteButton(added)
+                            requireContext()
+                                .showToast(
+                                    if (added) {
+                                        R.string.lng_favorite_added
+                                    } else {
+                                        R.string.lng_favorite_removed
+                                    },
+                                )
+                        }
+                        tag = actionMode
+                    }
+                }
+                updateFavoriteBarAction()
+            }
         }
+    }
+
+    private fun updateFavoriteBarAction() {
+        val binding = binding ?: return
+        val song = playbackModel.song.value
+        val isFav = song != null && song.uid in favoritesRepository.favoriteAddedMs.value
+        val title =
+            getString(if (isFav) R.string.lbl_favorite_remove else R.string.lbl_favorite_add)
+        val iconRes = if (isFav) R.drawable.ic_favorite_24 else R.drawable.ic_favorite_border_24
+        binding.playbackSecondaryAction.apply {
+            isEnabled = song != null
+            isChecked = isFav
+            setIconResource(iconRes)
+            contentDescription = title
+            TooltipCompat.setTooltipText(this, title)
+        }
+    }
+
+    private fun animateFavoriteButton(added: Boolean) {
+        val button = binding?.playbackSecondaryAction ?: return
+        favoriteAnimator?.cancel()
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            button.scaleX = 1f
+            button.scaleY = 1f
+            return
+        }
+        val peak = if (added) 1.32f else 0.85f
+        val up =
+            AnimatorSet().apply {
+                playTogether(
+                    ObjectAnimator.ofFloat(button, View.SCALE_X, 1f, peak),
+                    ObjectAnimator.ofFloat(button, View.SCALE_Y, 1f, peak),
+                )
+                duration = if (added) 130L else 100L
+                interpolator = FastOutSlowInInterpolator()
+            }
+        val down =
+            AnimatorSet().apply {
+                playTogether(
+                    ObjectAnimator.ofFloat(button, View.SCALE_X, peak, 1f),
+                    ObjectAnimator.ofFloat(button, View.SCALE_Y, peak, 1f),
+                )
+                duration = if (added) 260L else 160L
+                interpolator = if (added) OvershootInterpolator(2.0f) else DecelerateInterpolator()
+            }
+        favoriteAnimator =
+            AnimatorSet().apply {
+                playSequentially(up, down)
+                start()
+            }
     }
 }

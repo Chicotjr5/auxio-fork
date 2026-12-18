@@ -47,6 +47,7 @@ import org.oxycblt.auxio.wrapped.domain.RankedArtist
 import org.oxycblt.auxio.wrapped.domain.RankedGenre
 import org.oxycblt.auxio.wrapped.domain.RankedSong
 import org.oxycblt.auxio.wrapped.domain.RecentListeningItem
+import org.oxycblt.auxio.wrapped.domain.SkippedSong
 import org.oxycblt.auxio.wrapped.domain.WrappedSummary
 import org.oxycblt.musikr.Album
 import org.oxycblt.musikr.Artist
@@ -65,6 +66,8 @@ sealed interface WrappedListItem {
     data class AlbumRow(val ranked: RankedAlbum) : WrappedListItem
 
     data class GenreRow(val ranked: RankedGenre) : WrappedListItem
+
+    data class MostSkippedRow(val skipped: SkippedSong) : WrappedListItem
 
     data class RecentRow(val item: RecentListeningItem) : WrappedListItem
 
@@ -109,6 +112,7 @@ class WrappedAdapter(private val listener: Listener) :
             is WrappedListItem.ArtistRow -> IntegerTable.VIEW_TYPE_WRAPPED_ARTIST
             is WrappedListItem.AlbumRow -> IntegerTable.VIEW_TYPE_WRAPPED_ALBUM
             is WrappedListItem.GenreRow -> IntegerTable.VIEW_TYPE_WRAPPED_GENRE
+            is WrappedListItem.MostSkippedRow -> IntegerTable.VIEW_TYPE_WRAPPED_MOST_SKIPPED
             is WrappedListItem.CreatePlaylistAction ->
                 IntegerTable.VIEW_TYPE_WRAPPED_PLAYLIST_ACTION
             is WrappedListItem.RecentRow -> IntegerTable.VIEW_TYPE_WRAPPED_RECENT
@@ -124,7 +128,8 @@ class WrappedAdapter(private val listener: Listener) :
             IntegerTable.VIEW_TYPE_WRAPPED_SONG,
             IntegerTable.VIEW_TYPE_WRAPPED_ARTIST,
             IntegerTable.VIEW_TYPE_WRAPPED_ALBUM,
-            IntegerTable.VIEW_TYPE_WRAPPED_GENRE -> RankedItemViewHolder.from(parent)
+            IntegerTable.VIEW_TYPE_WRAPPED_GENRE,
+            IntegerTable.VIEW_TYPE_WRAPPED_MOST_SKIPPED -> RankedItemViewHolder.from(parent)
             IntegerTable.VIEW_TYPE_WRAPPED_PLAYLIST_ACTION -> PlaylistActionViewHolder.from(parent)
             IntegerTable.VIEW_TYPE_WRAPPED_RECENT -> RecentItemViewHolder.from(parent)
             BasicHeaderViewHolder.VIEW_TYPE -> BasicHeaderViewHolder.from(parent)
@@ -144,6 +149,8 @@ class WrappedAdapter(private val listener: Listener) :
                 (holder as RankedItemViewHolder).bindAlbum(item.ranked, listener)
             is WrappedListItem.GenreRow ->
                 (holder as RankedItemViewHolder).bindGenre(item.ranked, listener)
+            is WrappedListItem.MostSkippedRow ->
+                (holder as RankedItemViewHolder).bindSkippedSong(item.skipped, listener)
             is WrappedListItem.CreatePlaylistAction ->
                 (holder as PlaylistActionViewHolder).bind(listener)
             is WrappedListItem.RecentRow ->
@@ -263,6 +270,20 @@ class WrappedAdapter(private val listener: Listener) :
             binding.wrappedItemMenu.setOnClickListener { listener.onGenreMenu(genre) }
         }
 
+        fun bindSkippedSong(skipped: SkippedSong, listener: Listener) {
+            val ctx = binding.context
+            val song = skipped.song
+            binding.wrappedItemRank.text = ctx.getString(R.string.fmt_wrapped_rank, 1)
+            binding.wrappedItemCover.bind(song)
+            binding.wrappedItemName.text = song.name.resolve(ctx)
+            val skips = ctx.getPlural(R.plurals.fmt_wrapped_skips, skipped.skipCount)
+            binding.wrappedItemInfo.text =
+                ctx.getString(R.string.fmt_two, song.artists.resolveNames(ctx), skips)
+            binding.wrappedItemBadge.isVisible = false
+            binding.root.setOnClickListener { listener.onSongClick(song) }
+            binding.wrappedItemMenu.setOnClickListener { listener.onSongMenu(song) }
+        }
+
         companion object {
             fun from(parent: ViewGroup) =
                 RankedItemViewHolder(
@@ -340,6 +361,9 @@ class WrappedAdapter(private val listener: Listener) :
                         oldItem is WrappedListItem.GenreRow &&
                             newItem is WrappedListItem.GenreRow ->
                             oldItem.ranked.genre.uid == newItem.ranked.genre.uid
+                        oldItem is WrappedListItem.MostSkippedRow &&
+                            newItem is WrappedListItem.MostSkippedRow ->
+                            oldItem.skipped.song.uid == newItem.skipped.song.uid
                         oldItem is WrappedListItem.CreatePlaylistAction &&
                             newItem is WrappedListItem.CreatePlaylistAction -> true
                         oldItem is WrappedListItem.RecentRow &&

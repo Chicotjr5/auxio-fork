@@ -5,12 +5,22 @@
     android:id="@+id/wrapped_stories_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface">
+    android:background="?attr/colorSurface"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/wrapped_stories_pager"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false" />
+
+    <org.oxycblt.auxio.wrapped.ui.WrappedConfettiView
+        android:id="@+id/wrapped_stories_confetti"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:id="@+id/wrapped_stories_top_bar"
@@ -42,6 +52,14 @@
                 android:textAppearance="?attr/textAppearanceTitleSmallEmphasized"
                 android:textColor="?android:attr/textColorPrimary"
                 tools:text="14 dic - 17 dic" />
+
+            <org.oxycblt.auxio.ui.RippleFixMaterialButton
+                android:id="@+id/wrapped_stories_autoplay_btn"
+                style="@style/Widget.Auxio.Button.Icon.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/desc_wrapped_autoplay_pause"
+                app:icon="@drawable/ic_pause_24" />
 
             <org.oxycblt.auxio.ui.RippleFixMaterialButton
                 android:id="@+id/wrapped_stories_share_btn"

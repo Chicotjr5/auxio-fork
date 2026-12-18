@@ -23,6 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.oxycblt.auxio.wrapped.WrappedTestFixtures
 import org.oxycblt.auxio.wrapped.data.SongPlayStats
+import org.oxycblt.auxio.wrapped.data.SongSkipCount
 
 class SmartPlaylistCalculatorTest {
 
@@ -78,5 +79,52 @@ class SmartPlaylistCalculatorTest {
             byType.getValue(SmartPlaylistType.NEVER_PLAYED).songs,
         )
         assertEquals(2, byType.getValue(SmartPlaylistType.RECENTLY_ADDED).songs.size)
+    }
+
+    @Test
+    fun computesRecentlyPlayed_forgotten_andMostSkipped() {
+        val artist = WrappedTestFixtures.fakeArtist("Artist")
+        val album = WrappedTestFixtures.fakeAlbum("Album", listOf(artist))
+        val songA = WrappedTestFixtures.fakeSong("Alpha", 200_000L, album, listOf(artist))
+        val songB = WrappedTestFixtures.fakeSong("Beta", 200_000L, album, listOf(artist))
+        val songC = WrappedTestFixtures.fakeSong("Gamma", 200_000L, album, listOf(artist))
+        val songs = listOf(songA, songB, songC)
+
+        val nowMs = 100L * 24L * 60L * 60L * 1000L
+        val oldTs = nowMs - 40L * 24L * 60L * 60L * 1000L
+        val recentTs = nowMs - 2L * 24L * 60L * 60L * 1000L
+
+        val stats =
+            listOf(
+                SongPlayStats(
+                    songA.uid,
+                    playCount = 5,
+                    lastPlayedAtMs = oldTs,
+                    totalListenedMs = 500L,
+                ),
+                SongPlayStats(
+                    songB.uid,
+                    playCount = 2,
+                    lastPlayedAtMs = recentTs,
+                    totalListenedMs = 200L,
+                ),
+            )
+        val skips =
+            listOf(SongSkipCount(songC.uid, skipCount = 4), SongSkipCount(songA.uid, skipCount = 1))
+
+        val result =
+            SmartPlaylistCalculator.computeAll(
+                songs = songs,
+                favoriteAddedMs = emptyMap(),
+                stats = stats,
+                limit = 10,
+                skipCounts = skips,
+                nowMs = nowMs,
+            )
+        val byType = result.associateBy { it.type }
+
+        assertEquals(listOf(songB, songA), byType.getValue(SmartPlaylistType.RECENTLY_PLAYED).songs)
+        assertEquals(listOf(songA), byType.getValue(SmartPlaylistType.FORGOTTEN).songs)
+        assertEquals(listOf(songC, songA), byType.getValue(SmartPlaylistType.MOST_SKIPPED).songs)
     }
 }

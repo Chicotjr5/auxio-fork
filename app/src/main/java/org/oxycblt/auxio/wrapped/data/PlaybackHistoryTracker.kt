@@ -151,7 +151,7 @@ class PlaybackHistoryTracker(
         val nowElapsed = elapsedRealtimeMs()
         val wasPlaying = playingSinceElapsedMs != null || playbackManager.progression.isPlaying
         if (activeSong?.uid != nextSong?.uid) {
-            flushActiveLocked(nowElapsed)
+            flushActiveLocked(nowElapsed, isSkipCandidate = nextSong != null)
             activeSong = nextSong
             accumulatedMs = 0L
             maxObservedPositionMs = 0L
@@ -171,29 +171,44 @@ class PlaybackHistoryTracker(
         return (nowElapsed - startedAt).coerceAtLeast(0L)
     }
 
-    private fun flushActiveLocked(nowElapsed: Long = elapsedRealtimeMs()) {
+    private fun flushActiveLocked(
+        nowElapsed: Long = elapsedRealtimeMs(),
+        isSkipCandidate: Boolean = false,
+    ) {
         accumulateActiveSegmentLocked(nowElapsed)
         val song = activeSong
         val totalMs = accumulatedMs
+        val observedMaxPosMs = maxObservedPositionMs
         accumulatedMs = 0L
         maxObservedPositionMs = 0L
         playingSinceElapsedMs = null
 
-        if (song == null || totalMs < MIN_TRACKED_MS || !isTrackingAllowed(song)) {
+        if (song == null || !isTrackingAllowed(song)) {
             return
         }
 
-        val countedPlay = totalMs >= playThresholdMs(song.durationMs)
+        val meetsMinTracked = totalMs >= MIN_TRACKED_MS
+        val countedPlay = meetsMinTracked && totalMs >= playThresholdMs(song.durationMs)
+        val reachedNearEnd =
+            song.durationMs > 0L &&
+                observedMaxPosMs >= (song.durationMs - NATURAL_END_MARGIN_MS).coerceAtLeast(0L)
+        val isSkipped = isSkipCandidate && !countedPlay && !reachedNearEnd && totalMs >= MIN_SKIP_MS
+        if (!meetsMinTracked && !isSkipped) {
+            return
+        }
+
+        val recordedMs = if (meetsMinTracked) totalMs else 0L
         val event =
             ListeningEvent(
                 songUid = song.uid,
                 playedAtMs = wallClockMs(),
-                listenedMs = totalMs,
+                listenedMs = recordedMs,
                 countedPlay = countedPlay,
                 songTitleSnapshot = song.name.raw,
                 artistNameSnapshot =
                     song.artists.mapNotNull { (it.name as? Name.Known)?.raw }.joinToString(", "),
                 albumNameSnapshot = (song.album.name as? Name.Known)?.raw ?: "",
+                skipped = isSkipped,
             )
 
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -202,8 +217,10 @@ class PlaybackHistoryTracker(
     }
 
     companion object {
+        const val MIN_SKIP_MS = 500L
         const val MIN_TRACKED_MS = 5_000L
         const val PLAY_THRESHOLD_MS = 30_000L
+        private const val NATURAL_END_MARGIN_MS = 5_000L
         private const val REPEAT_LOOP_RESET_POS_MS = 3_000L
 
         fun playThresholdMs(durationMs: Long): Long =

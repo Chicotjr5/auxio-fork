@@ -74,6 +74,11 @@ class PlaybackHistoryTrackerTest {
         override fun observeSongStats(songUid: org.oxycblt.musikr.Music.UID): Flow<SongPlayStats?> =
             flowOf(null)
 
+        override fun observeAllSkipCounts(): Flow<List<SongSkipCount>> = flowOf(emptyList())
+
+        override fun observeSongSkipCount(songUid: org.oxycblt.musikr.Music.UID): Flow<Int> =
+            flowOf(0)
+
         override suspend fun getDeduplicationKeys(): List<EventDedupKey> = recorded.map {
             EventDedupKey(it.playedAtMs, it.songUid, it.listenedMs)
         }
@@ -194,30 +199,85 @@ class PlaybackHistoryTrackerTest {
         mgr.currentSong = quickSkip
         tracker.onNewPlayback(null, listOf(quickSkip, shortInterlude), 0, false)
         tracker.onProgressionChanged(Progression.from(true, true, 0L))
-        elapsed += 3_000L // < 5s -> discarded
+        elapsed += 3_000L // < 5s -> skip event with listenedMs = 0
         mgr.currentSong = shortInterlude
         tracker.onIndexMoved(1)
-        assertEquals(0, repo.recorded.size)
+        assertEquals(1, repo.recorded.size)
+        assertEquals(quickSkip.uid, repo.recorded[0].songUid)
+        assertEquals(0L, repo.recorded[0].listenedMs)
+        assertFalse(repo.recorded[0].countedPlay)
+        assertTrue(repo.recorded[0].skipped)
 
-        // Short 20s song: threshold is 10s (50%). Listen 11s -> countedPlay = true
+        // Short 20s song: threshold is 10s (50%). Listen 11s -> countedPlay = true, not skipped
         elapsed += 11_000L
         tracker.onSessionEnded()
 
-        assertEquals(1, repo.recorded.size)
-        assertEquals(shortInterlude.uid, repo.recorded[0].songUid)
-        assertEquals(11_000L, repo.recorded[0].listenedMs)
-        assertTrue(repo.recorded[0].countedPlay)
+        assertEquals(2, repo.recorded.size)
+        assertEquals(shortInterlude.uid, repo.recorded[1].songUid)
+        assertEquals(11_000L, repo.recorded[1].listenedMs)
+        assertTrue(repo.recorded[1].countedPlay)
+        assertFalse(repo.recorded[1].skipped)
 
-        // Partial listen (8s of 200s song) -> recorded time but countedPlay = false
+        // Partial listen (8s of 200s song) ended by session stop -> recorded time, not skipped
         mgr.currentSong = quickSkip
         tracker.onNewPlayback(null, listOf(quickSkip), 0, false)
         tracker.onProgressionChanged(Progression.from(true, true, 0L))
         elapsed += 8_000L
         tracker.release()
 
-        assertEquals(2, repo.recorded.size)
-        assertEquals(8_000L, repo.recorded[1].listenedMs)
-        assertFalse(repo.recorded[1].countedPlay)
+        assertEquals(3, repo.recorded.size)
+        assertEquals(8_000L, repo.recorded[2].listenedMs)
+        assertFalse(repo.recorded[2].countedPlay)
+        assertFalse(repo.recorded[2].skipped)
+    }
+
+    @Test
+    fun skipTracking_respectsMinDuration_partialSwitch_andNaturalEnd() {
+        var elapsed = 0L
+        val repo = FakeHistoryRepo()
+        val mgr = FakePlaybackManager()
+        val tracker =
+            PlaybackHistoryTracker(
+                playbackManager = mgr,
+                historyRepository = repo,
+                elapsedRealtimeMs = { elapsed },
+                wallClockMs = { 500_000L },
+                ioDispatcher = UnconfinedTestDispatcher(),
+            )
+
+        val song1 = WrappedTestFixtures.fakeSong("Song 1", durationMs = 200_000L)
+        val song2 = WrappedTestFixtures.fakeSong("Song 2", durationMs = 200_000L)
+
+        // < 500ms -> discarded completely
+        mgr.currentSong = song1
+        tracker.onNewPlayback(null, listOf(song1, song2), 0, false)
+        tracker.onProgressionChanged(Progression.from(true, true, 0L))
+        elapsed += 300L
+        mgr.currentSong = song2
+        tracker.onIndexMoved(1)
+        assertEquals(0, repo.recorded.size)
+
+        // Partial listen (8s of 200s) switched to next song -> listenedMs = 8000, skipped = true
+        elapsed += 8_000L
+        mgr.currentSong = song1
+        tracker.onIndexMoved(0)
+        assertEquals(1, repo.recorded.size)
+        assertEquals(song2.uid, repo.recorded[0].songUid)
+        assertEquals(8_000L, repo.recorded[0].listenedMs)
+        assertFalse(repo.recorded[0].countedPlay)
+        assertTrue(repo.recorded[0].skipped)
+
+        // Seek near natural end (197s of 200s) after 2s -> not counted as skip, < 5s -> discarded
+        tracker.onProgressionChanged(Progression.from(true, true, 197_000L))
+        elapsed += 2_000L
+        mgr.currentSong = song2
+        tracker.onIndexMoved(1)
+        assertEquals(1, repo.recorded.size)
+
+        // Session ended after 2s -> not a skip
+        elapsed += 2_000L
+        tracker.onSessionEnded()
+        assertEquals(1, repo.recorded.size)
     }
 
     @Test

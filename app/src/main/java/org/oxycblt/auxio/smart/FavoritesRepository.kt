@@ -22,8 +22,12 @@ import android.content.Context
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import org.oxycblt.musikr.Music
 
@@ -64,41 +68,121 @@ interface FavoritesRepository {
     fun isFavorite(uid: Music.UID): Boolean
 
     fun toggle(uid: Music.UID): Boolean
+
+    fun importFavorites(incoming: Map<Music.UID, Long>): Int
 }
 
 class FavoritesRepositoryImpl @Inject constructor(@ApplicationContext context: Context) :
     FavoritesRepository {
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Any()
-    private val _favoriteAddedMs = MutableStateFlow(loadInitial())
+    private val _favoriteAddedMs = MutableStateFlow<Map<Music.UID, Long>>(emptyMap())
     override val favoriteAddedMs: StateFlow<Map<Music.UID, Long>> = _favoriteAddedMs
+
+    private var loaded = false
+    private val pendingAdded = LinkedHashMap<Music.UID, Long>()
+    private val pendingRemoved = LinkedHashSet<Music.UID>()
+
+    init {
+        scope.launch {
+            val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val diskMap = loadFromPrefs(prefs)
+            synchronized(lock) {
+                val merged = LinkedHashMap(diskMap)
+                var mutated = false
+                for ((uid, ts) in pendingAdded) {
+                    merged[uid] = ts
+                    mutated = true
+                }
+                for (uid in pendingRemoved) {
+                    if (merged.remove(uid) != null) {
+                        mutated = true
+                    }
+                }
+                pendingAdded.clear()
+                pendingRemoved.clear()
+                loaded = true
+                val finalSnapshot = merged.toMap()
+                _favoriteAddedMs.value = finalSnapshot
+                if (mutated) {
+                    persistSnapshot(prefs, finalSnapshot)
+                }
+            }
+        }
+    }
 
     override fun isFavorite(uid: Music.UID): Boolean = uid in _favoriteAddedMs.value
 
     override fun toggle(uid: Music.UID): Boolean {
         val added: Boolean
-        val snapshot: Map<Music.UID, Long>
         synchronized(lock) {
             val updated = LinkedHashMap(_favoriteAddedMs.value)
             if (uid in updated) {
                 updated.remove(uid)
                 added = false
+                if (!loaded) {
+                    pendingAdded.remove(uid)
+                    pendingRemoved += uid
+                }
             } else {
-                updated[uid] = System.currentTimeMillis()
+                val now = System.currentTimeMillis()
+                updated[uid] = now
                 added = true
+                if (!loaded) {
+                    pendingRemoved.remove(uid)
+                    pendingAdded[uid] = now
+                }
             }
-            snapshot = updated.toMap()
+            val snapshot = updated.toMap()
             _favoriteAddedMs.value = snapshot
-            val stringMap = LinkedHashMap<String, Long>(snapshot.size)
-            for ((key, ts) in snapshot) {
-                stringMap[key.toString()] = ts
+            if (loaded) {
+                val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                persistSnapshot(prefs, snapshot)
             }
-            prefs.edit { putString(KEY_FAVORITES, FavoritesCodec.encode(stringMap)) }
         }
         return added
     }
 
-    private fun loadInitial(): Map<Music.UID, Long> {
+    override fun importFavorites(incoming: Map<Music.UID, Long>): Int {
+        if (incoming.isEmpty()) return 0
+        var addedCount = 0
+        synchronized(lock) {
+            val updated = LinkedHashMap(_favoriteAddedMs.value)
+            for ((uid, ts) in incoming) {
+                if (uid !in updated) {
+                    updated[uid] = ts
+                    addedCount++
+                    if (!loaded) {
+                        pendingRemoved.remove(uid)
+                        pendingAdded[uid] = ts
+                    }
+                }
+            }
+            val snapshot = updated.toMap()
+            if (addedCount > 0) {
+                _favoriteAddedMs.value = snapshot
+                if (loaded) {
+                    val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    persistSnapshot(prefs, snapshot)
+                }
+            }
+        }
+        return addedCount
+    }
+
+    private fun persistSnapshot(
+        prefs: android.content.SharedPreferences,
+        snapshot: Map<Music.UID, Long>,
+    ) {
+        val stringMap = LinkedHashMap<String, Long>(snapshot.size)
+        for ((key, ts) in snapshot) {
+            stringMap[key.toString()] = ts
+        }
+        prefs.edit { putString(KEY_FAVORITES, FavoritesCodec.encode(stringMap)) }
+    }
+
+    private fun loadFromPrefs(prefs: android.content.SharedPreferences): Map<Music.UID, Long> {
         val decoded = FavoritesCodec.decode(prefs.getString(KEY_FAVORITES, null))
         val result = LinkedHashMap<Music.UID, Long>(decoded.size)
         for ((rawUid, ts) in decoded) {

@@ -19,6 +19,7 @@
 package org.oxycblt.auxio.detail.list
 
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import org.oxycblt.auxio.IntegerTable
 import org.oxycblt.auxio.R
@@ -26,6 +27,7 @@ import org.oxycblt.auxio.databinding.ItemParentBinding
 import org.oxycblt.auxio.databinding.ItemSongBinding
 import org.oxycblt.auxio.list.Item
 import org.oxycblt.auxio.list.SelectableListListener
+import org.oxycblt.auxio.list.adapter.FavoriteIndicator
 import org.oxycblt.auxio.list.adapter.SelectionIndicatorAdapter
 import org.oxycblt.auxio.list.adapter.SimpleDiffCallback
 import org.oxycblt.auxio.music.resolve
@@ -147,7 +149,7 @@ private class ArtistAlbumViewHolder private constructor(private val binding: Ite
  * @author Alexander Capehart (OxygenCobalt)
  */
 private class ArtistSongViewHolder private constructor(private val binding: ItemSongBinding) :
-    SelectionIndicatorAdapter.ViewHolder(binding.root) {
+    SelectionIndicatorAdapter.ViewHolder(binding.root), FavoriteIndicator {
     /**
      * Bind new data to this instance.
      *
@@ -168,6 +170,10 @@ private class ArtistSongViewHolder private constructor(private val binding: Item
 
     override fun updateSelectionIndicator(isSelected: Boolean) {
         binding.root.isActivated = isSelected
+    }
+
+    override fun updateFavoriteIndicator(isFavorite: Boolean) {
+        binding.songFavoriteIndicator.isVisible = isFavorite
     }
 
     companion object {

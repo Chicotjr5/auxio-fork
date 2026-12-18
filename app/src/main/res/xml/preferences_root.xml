@@ -26,6 +26,12 @@
         app:summary="@string/set_audio_desc"
         app:title="@string/set_audio" />
 
+    <Preference
+        app:icon="@drawable/ic_wrapped_24"
+        app:key="@string/set_key_wrapped"
+        app:summary="@string/set_wrapped_desc"
+        app:title="@string/set_wrapped_manage" />
+
     <PreferenceCategory app:title="@string/set_library">
 
         <org.oxycblt.auxio.settings.ui.WrappedDialogPreference

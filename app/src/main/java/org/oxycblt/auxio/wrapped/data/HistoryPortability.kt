@@ -26,6 +26,7 @@ import java.util.Locale
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
+import org.oxycblt.auxio.smart.FavoritesCodec
 import org.oxycblt.musikr.Music
 import org.oxycblt.musikr.Song
 import org.oxycblt.musikr.tag.Name
@@ -35,16 +36,18 @@ data class ImportResult(
     val skippedDuplicates: Int,
     val skippedInvalid: Int,
     val matchedInLibrary: Int,
+    val importedFavorites: Int = 0,
 )
 
 data class ParsedImport(
     val events: List<ListeningEvent>,
     val skippedInvalid: Int,
     val matchedInLibrary: Int,
+    val favorites: Map<Music.UID, Long> = emptyMap(),
 )
 
 object HistoryPortability {
-    private const val EXPORT_VERSION = 1
+    private const val EXPORT_VERSION = 2
     private const val DEFAULT_SCROBBLE_DURATION_MS = 180_000L
 
     private val SPOTIFY_LEGACY_FORMATTERS =
@@ -66,6 +69,7 @@ object HistoryPortability {
     fun exportJson(
         events: List<ListeningEvent>,
         exportedAtMs: Long = System.currentTimeMillis(),
+        favorites: Map<Music.UID, Long> = emptyMap(),
     ): String {
         val array = JSONArray()
         for (event in events) {
@@ -78,6 +82,7 @@ object HistoryPortability {
                     put("songTitle", event.songTitleSnapshot)
                     put("artistName", event.artistNameSnapshot)
                     put("albumName", event.albumNameSnapshot)
+                    put("skipped", event.skipped)
                 },
             )
         }
@@ -86,13 +91,22 @@ object HistoryPortability {
                 put("version", EXPORT_VERSION)
                 put("exportedAtMs", exportedAtMs)
                 put("events", array)
+                if (favorites.isNotEmpty()) {
+                    val favObj = JSONObject()
+                    for ((uid, ts) in favorites) {
+                        favObj.put(uid.toString(), ts)
+                    }
+                    put("favorites", favObj)
+                }
             }
             .toString(2)
     }
 
     fun exportCsv(events: List<ListeningEvent>): String {
         val sb = StringBuilder()
-        sb.appendLine("songUid,playedAtMs,listenedMs,countedPlay,songTitle,artistName,albumName")
+        sb.appendLine(
+            "songUid,playedAtMs,listenedMs,countedPlay,songTitle,artistName,albumName,skipped",
+        )
         for (event in events) {
             sb.append(csvEscape(event.songUid.toString()))
                 .append(',')
@@ -107,6 +121,8 @@ object HistoryPortability {
                 .append(csvEscape(event.artistNameSnapshot))
                 .append(',')
                 .append(csvEscape(event.albumNameSnapshot))
+                .append(',')
+                .append(event.skipped)
                 .append('\n')
         }
         return sb.toString()
@@ -166,7 +182,21 @@ object HistoryPortability {
         try {
             val obj = JSONObject(text)
             if (obj.has("events")) {
-                return parseAuxioJson(obj.getJSONArray("events"), matcher)
+                val base = parseAuxioJson(obj.getJSONArray("events"), matcher)
+                val favObj = obj.optJSONObject("favorites")
+                val favorites =
+                    if (favObj != null) {
+                        val decoded = FavoritesCodec.decode(favObj.toString())
+                        val mapped = LinkedHashMap<Music.UID, Long>(decoded.size)
+                        for ((rawUid, ts) in decoded) {
+                            val uid = Music.UID.fromString(rawUid) ?: continue
+                            mapped[uid] = ts
+                        }
+                        mapped
+                    } else {
+                        emptyMap()
+                    }
+                return base.copy(favorites = favorites)
             }
             val payload = obj.optJSONObject("payload")
             if (payload != null && payload.has("listens")) {
@@ -217,8 +247,9 @@ object HistoryPortability {
             val artist = obj.optString("artistName", "").trim()
             val album = obj.optString("albumName", "").trim()
             val countedPlay = obj.optBoolean("countedPlay", true)
+            val skipped = obj.optBoolean("skipped", false)
 
-            if (playedAtMs <= 0L || listenedMs <= 0L) {
+            if (playedAtMs <= 0L || listenedMs < 0L || (listenedMs == 0L && !skipped)) {
                 invalid++
                 continue
             }
@@ -238,6 +269,7 @@ object HistoryPortability {
                     artistNameSnapshot = artist.ifEmpty { matched?.joinedArtists() ?: "" },
                     albumNameSnapshot =
                         album.ifEmpty { (matched?.album?.name as? Name.Known)?.raw ?: "" },
+                    skipped = skipped,
                 )
         }
 
@@ -482,8 +514,15 @@ object HistoryPortability {
             val title = row[4].trim()
             val artist = row[5].trim()
             val album = row[6].trim()
+            val skipped = row.getOrNull(7)?.trim()?.toBooleanStrictOrNull() ?: false
 
-            if (playedAtMs == null || playedAtMs <= 0L || listenedMs == null || listenedMs <= 0L) {
+            if (
+                playedAtMs == null ||
+                    playedAtMs <= 0L ||
+                    listenedMs == null ||
+                    listenedMs < 0L ||
+                    (listenedMs == 0L && !skipped)
+            ) {
                 invalid++
                 continue
             }
@@ -502,6 +541,7 @@ object HistoryPortability {
                     artistNameSnapshot = artist.ifEmpty { matched?.joinedArtists() ?: "" },
                     albumNameSnapshot =
                         album.ifEmpty { (matched?.album?.name as? Name.Known)?.raw ?: "" },
+                    skipped = skipped,
                 )
         }
 

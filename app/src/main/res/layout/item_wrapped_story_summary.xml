@@ -4,76 +4,217 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:padding="@dimen/spacing_large">
 
-    <com.google.android.material.card.MaterialCardView
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        app:cardBackgroundColor="?attr/colorSecondaryContainer"
-        app:cardElevation="0dp"
-        app:strokeWidth="0dp">
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:overScrollMode="never"
+        android:scrollbars="none">
 
-        <LinearLayout
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="@dimen/spacing_large">
+            android:clipChildren="false"
+            android:clipToPadding="false">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/lbl_wrapped_story_summary_title"
-                android:textAppearance="?attr/textAppearanceHeadlineSmallEmphasized"
-                android:textColor="?attr/colorOnSecondaryContainer" />
-
-            <TextView
-                android:id="@+id/story_summary_headline"
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/story_summary_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_small"
-                android:textAppearance="?attr/textAppearanceTitleLargeEmphasized"
-                android:textColor="?attr/colorOnSecondaryContainer"
-                tools:text="18h 25m • 148 reproducciones" />
+                android:layout_gravity="center"
+                android:tag="story_card"
+                app:cardBackgroundColor="?attr/colorSecondaryContainer"
+                app:cardCornerRadius="28dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
 
-            <TextView
-                android:id="@+id/story_summary_top_artist"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_medium"
-                android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:textColor="?attr/colorOnSecondaryContainer"
-                tools:text="Artista #1: ..." />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_large">
 
-            <TextView
-                android:id="@+id/story_summary_top_song"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_tiny"
-                android:textAppearance="?attr/textAppearanceBodyLarge"
-                android:textColor="?attr/colorOnSecondaryContainer"
-                tools:text="Canción #1: ..." />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/lbl_wrapped_story_summary_title"
+                        android:textAlignment="center"
+                        android:textAppearance="?attr/textAppearanceHeadlineSmallEmphasized"
+                        android:textColor="?attr/colorOnSecondaryContainer" />
 
-            <org.oxycblt.auxio.ui.RippleFixMaterialButton
-                android:id="@+id/story_summary_share_btn"
-                style="@style/Widget.Auxio.Button.Primary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_large"
-                android:text="@string/lbl_wrapped_share_card"
-                app:icon="@drawable/ic_share_24" />
+                    <TextView
+                        android:id="@+id/story_summary_duration"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_medium"
+                        android:gravity="center"
+                        android:textAlignment="center"
+                        android:textAppearance="?attr/textAppearanceDisplaySmallEmphasized"
+                        android:textColor="?attr/colorPrimary"
+                        tools:text="18h 25m" />
 
-            <org.oxycblt.auxio.ui.RippleFixMaterialButton
-                android:id="@+id/story_summary_playlist_btn"
-                style="@style/Widget.Auxio.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_small"
-                android:text="@string/lbl_wrapped_create_top_playlist"
-                app:icon="@drawable/ic_playlist_add_24" />
+                    <TextView
+                        android:id="@+id/story_summary_songs"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_tiny"
+                        android:gravity="center"
+                        android:textAlignment="center"
+                        android:textAppearance="?attr/textAppearanceTitleMedium"
+                        android:textColor="?attr/colorOnSecondaryContainer"
+                        tools:text="74 canciones" />
 
-        </LinearLayout>
+                    <TextView
+                        android:id="@+id/story_summary_plays"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_tiny"
+                        android:gravity="center"
+                        android:textAlignment="center"
+                        android:textAppearance="?attr/textAppearanceBodyLarge"
+                        android:textColor="?attr/colorOnSecondaryContainer"
+                        tools:text="148 reproducciones" />
 
-    </com.google.android.material.card.MaterialCardView>
+                    <TextView
+                        android:id="@+id/story_summary_top_artist"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:textAlignment="center"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSecondaryContainer"
+                        tools:text="Tu artista #1: ..." />
+
+                    <LinearLayout
+                        android:id="@+id/story_summary_covers_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_large"
+                        android:baselineAligned="false"
+                        android:gravity="center_horizontal"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/story_summary_song_container"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="@dimen/spacing_small">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center"
+                                android:text="@string/lbl_wrapped_summary_top_song"
+                                android:textAlignment="center"
+                                android:textAppearance="?attr/textAppearanceLabelMedium"
+                                android:textColor="?attr/colorPrimary" />
+
+                            <org.oxycblt.auxio.image.CoverView
+                                android:id="@+id/story_summary_song_cover"
+                                android:layout_width="112dp"
+                                android:layout_height="112dp"
+                                android:layout_marginTop="@dimen/spacing_tiny"
+                                app:enablePlaybackIndicator="false"
+                                app:enableSelectionBadge="false"
+                                app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.ExtraLarge" />
+
+                            <TextView
+                                android:id="@+id/story_summary_song_title"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/spacing_tiny"
+                                android:ellipsize="end"
+                                android:gravity="center"
+                                android:maxLines="2"
+                                android:textAlignment="center"
+                                android:textAppearance="?attr/textAppearanceTitleSmallEmphasized"
+                                android:textColor="?attr/colorOnSecondaryContainer"
+                                tools:text="Song Title" />
+
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/story_summary_album_container"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="@dimen/spacing_small">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center"
+                                android:text="@string/lbl_wrapped_summary_top_album"
+                                android:textAlignment="center"
+                                android:textAppearance="?attr/textAppearanceLabelMedium"
+                                android:textColor="?attr/colorPrimary" />
+
+                            <org.oxycblt.auxio.image.CoverView
+                                android:id="@+id/story_summary_album_cover"
+                                android:layout_width="112dp"
+                                android:layout_height="112dp"
+                                android:layout_marginTop="@dimen/spacing_tiny"
+                                app:enablePlaybackIndicator="false"
+                                app:enableSelectionBadge="false"
+                                app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.ExtraLarge" />
+
+                            <TextView
+                                android:id="@+id/story_summary_album_title"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/spacing_tiny"
+                                android:ellipsize="end"
+                                android:gravity="center"
+                                android:maxLines="2"
+                                android:textAlignment="center"
+                                android:textAppearance="?attr/textAppearanceTitleSmallEmphasized"
+                                android:textColor="?attr/colorOnSecondaryContainer"
+                                tools:text="Album Title" />
+
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                    <org.oxycblt.auxio.ui.RippleFixMaterialButton
+                        android:id="@+id/story_summary_share_btn"
+                        style="@style/Widget.Auxio.Button.Primary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_large"
+                        android:text="@string/lbl_wrapped_share_card"
+                        app:icon="@drawable/ic_share_24" />
+
+                    <org.oxycblt.auxio.ui.RippleFixMaterialButton
+                        android:id="@+id/story_summary_playlist_btn"
+                        style="@style/Widget.Auxio.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:text="@string/lbl_wrapped_create_top_playlist"
+                        app:icon="@drawable/ic_playlist_add_24" />
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+        </FrameLayout>
+
+    </ScrollView>
 
 </FrameLayout>

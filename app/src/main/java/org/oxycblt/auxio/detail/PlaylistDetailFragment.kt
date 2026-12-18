@@ -28,6 +28,7 @@ import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.FragmentDetailBinding
 import org.oxycblt.auxio.detail.list.PlaylistDetailListAdapter
@@ -35,11 +36,13 @@ import org.oxycblt.auxio.detail.list.PlaylistDragCallback
 import org.oxycblt.auxio.list.Item
 import org.oxycblt.auxio.list.ListFragment
 import org.oxycblt.auxio.list.menu.Menu
+import org.oxycblt.auxio.list.recycler.SwipeToQueueCallback
 import org.oxycblt.auxio.music.PlaylistDecision
 import org.oxycblt.auxio.music.PlaylistMessage
 import org.oxycblt.auxio.music.resolve
 import org.oxycblt.auxio.playback.PlaybackDecision
 import org.oxycblt.auxio.playback.formatDurationMs
+import org.oxycblt.auxio.smart.FavoritesRepository
 import org.oxycblt.auxio.ui.DialogAwareNavigationListener
 import org.oxycblt.auxio.util.collect
 import org.oxycblt.auxio.util.collectImmediately
@@ -67,7 +70,9 @@ class PlaylistDetailFragment :
     // as a UID, as that is the only safe way to parcel an playlist.
     private val args: PlaylistDetailFragmentArgs by navArgs()
     private val playlistListAdapter = PlaylistDetailListAdapter(this)
+    @Inject lateinit var favoritesRepository: FavoritesRepository
     private var touchHelper: ItemTouchHelper? = null
+    private var swipeHelper: ItemTouchHelper? = null
     private var editNavigationListener: DialogAwareNavigationListener? = null
     private var getContentLauncher: ActivityResultLauncher<String>? = null
     private var pendingImportTarget: Playlist? = null
@@ -103,6 +108,27 @@ class PlaylistDetailFragment :
             ItemTouchHelper(PlaylistDragCallback(detailModel)).also {
                 it.attachToRecyclerView(binding.detailRecycler)
             }
+        swipeHelper =
+            SwipeToQueueCallback.attach(
+                recyclerView = binding.detailRecycler,
+                songForPosition = { pos ->
+                    playlistListAdapter.currentList.getOrNull(pos) as? Song
+                },
+                canSwipe = {
+                    detailModel.editedPlaylist.value == null && listModel.selected.value.isEmpty()
+                },
+                onPlayNext = { song ->
+                    playbackModel.playNext(song)
+                    context?.showToast(R.string.lng_play_next_added)
+                },
+                onAddToQueue = { song ->
+                    playbackModel.addToQueue(song)
+                    context?.showToast(R.string.lng_queue_added)
+                },
+            )
+        collectImmediately(favoritesRepository.favoriteAddedMs) { favs ->
+            playlistListAdapter.setFavorites(favs.keys)
+        }
 
         // --- VIEWMODEL SETUP ---
         // DetailViewModel handles most initialization from the navigation argument.
@@ -157,6 +183,10 @@ class PlaylistDetailFragment :
 
     override fun onDestroyBinding(binding: FragmentDetailBinding) {
         super.onDestroyBinding(binding)
+        swipeHelper?.attachToRecyclerView(null)
+        swipeHelper = null
+        touchHelper?.attachToRecyclerView(null)
+        touchHelper = null
         binding.detailNormalToolbar.setOnMenuItemClickListener(null)
         touchHelper = null
         binding.detailRecycler.adapter = null

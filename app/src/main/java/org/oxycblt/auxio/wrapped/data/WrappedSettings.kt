@@ -19,6 +19,7 @@
 package org.oxycblt.auxio.wrapped.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -43,49 +44,71 @@ interface WrappedSettings : Settings<WrappedSettings.Listener> {
 class WrappedSettingsImpl @Inject constructor(@ApplicationContext context: Context) :
     Settings.Impl<WrappedSettings.Listener>(context), WrappedSettings {
 
+    @Volatile
+    private var cachedTrackingPaused: Boolean =
+        sharedPreferences.getBoolean(getString(R.string.set_key_wrapped_paused), false)
+
+    @Volatile private var cachedExcludedGenres: Set<String> = readExcludedGenres()
+
+    @Volatile private var cachedExcludedFolders: Set<String> = readExcludedFolders()
+
+    // Keep an always-on strong listener so @Volatile caches stay fresh even when no UI listener
+    // is registered on Settings.Impl.
+    private val prefChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        when (key) {
+            getString(R.string.set_key_wrapped_paused) ->
+                cachedTrackingPaused =
+                    sharedPreferences.getBoolean(
+                        getString(R.string.set_key_wrapped_paused),
+                        false,
+                    )
+            getString(R.string.set_key_wrapped_excluded_genres) ->
+                cachedExcludedGenres = readExcludedGenres()
+            getString(R.string.set_key_wrapped_excluded_folders) ->
+                cachedExcludedFolders = readExcludedFolders()
+        }
+    }
+
+    init {
+        sharedPreferences.registerOnSharedPreferenceChangeListener(prefChangeListener)
+    }
+
     override var trackingPaused: Boolean
-        get() = sharedPreferences.getBoolean(getString(R.string.set_key_wrapped_paused), false)
+        get() = cachedTrackingPaused
         set(value) {
+            cachedTrackingPaused = value
             sharedPreferences.edit {
                 putBoolean(getString(R.string.set_key_wrapped_paused), value)
-                apply()
             }
         }
 
     override var excludedGenres: Set<String>
-        get() =
-            sharedPreferences
-                .getStringSet(getString(R.string.set_key_wrapped_excluded_genres), null)
-                ?.map { it.trim().lowercase() }
-                ?.filter { it.isNotEmpty() }
-                ?.toSet() ?: emptySet()
+        get() = cachedExcludedGenres
         set(value) {
             val normalized = value.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+            cachedExcludedGenres = normalized
             sharedPreferences.edit {
                 putStringSet(getString(R.string.set_key_wrapped_excluded_genres), normalized)
-                apply()
             }
         }
 
     override var excludedFolders: Set<String>
-        get() =
-            sharedPreferences
-                .getStringSet(getString(R.string.set_key_wrapped_excluded_folders), null)
-                ?.toSet() ?: emptySet()
+        get() = cachedExcludedFolders
         set(value) {
+            val copy = value.toSet()
+            cachedExcludedFolders = copy
             sharedPreferences.edit {
-                putStringSet(getString(R.string.set_key_wrapped_excluded_folders), value.toSet())
-                apply()
+                putStringSet(getString(R.string.set_key_wrapped_excluded_folders), copy)
             }
         }
 
     override fun isExcluded(song: Song): Boolean {
         val folder = song.path.directory.components.toString()
-        val folders = excludedFolders
+        val folders = cachedExcludedFolders
         if (folders.any { excluded -> folder == excluded || folder.startsWith("$excluded/") }) {
             return true
         }
-        val genres = excludedGenres
+        val genres = cachedExcludedGenres
         if (genres.isNotEmpty()) {
             val hasExcludedGenre =
                 song.genres.any { genre ->
@@ -99,10 +122,31 @@ class WrappedSettingsImpl @Inject constructor(@ApplicationContext context: Conte
 
     override fun onSettingChanged(key: String, listener: WrappedSettings.Listener) {
         when (key) {
-            getString(R.string.set_key_wrapped_paused),
-            getString(R.string.set_key_wrapped_excluded_genres),
-            getString(R.string.set_key_wrapped_excluded_folders) ->
+            getString(R.string.set_key_wrapped_paused) -> {
+                cachedTrackingPaused =
+                    sharedPreferences.getBoolean(getString(R.string.set_key_wrapped_paused), false)
                 listener.onWrappedSettingsChanged()
+            }
+            getString(R.string.set_key_wrapped_excluded_genres) -> {
+                cachedExcludedGenres = readExcludedGenres()
+                listener.onWrappedSettingsChanged()
+            }
+            getString(R.string.set_key_wrapped_excluded_folders) -> {
+                cachedExcludedFolders = readExcludedFolders()
+                listener.onWrappedSettingsChanged()
+            }
         }
     }
+
+    private fun readExcludedGenres(): Set<String> =
+        sharedPreferences
+            .getStringSet(getString(R.string.set_key_wrapped_excluded_genres), null)
+            ?.map { it.trim().lowercase() }
+            ?.filter { it.isNotEmpty() }
+            ?.toSet() ?: emptySet()
+
+    private fun readExcludedFolders(): Set<String> =
+        sharedPreferences
+            .getStringSet(getString(R.string.set_key_wrapped_excluded_folders), null)
+            ?.toSet() ?: emptySet()
 }

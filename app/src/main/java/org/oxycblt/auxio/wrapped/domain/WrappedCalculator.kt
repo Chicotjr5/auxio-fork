@@ -82,6 +82,7 @@ object WrappedCalculator {
 
         var totalListenedMs = 0L
         var totalPlays = 0
+        var totalSkips = 0
         val uniqueSongUids = HashSet<Music.UID>()
         val uniqueArtistKeys = HashSet<String>()
         val uniqueAlbumKeys = HashSet<String>()
@@ -91,13 +92,26 @@ object WrappedCalculator {
         val artistAcc = LinkedHashMap<Music.UID, Pair<Artist, Accumulator>>()
         val albumAcc = LinkedHashMap<Music.UID, Pair<Album, Accumulator>>()
         val genreAcc = LinkedHashMap<Music.UID, Pair<Genre, Accumulator>>()
+        val skipAcc = LinkedHashMap<Music.UID, Pair<Song, Int>>()
 
         for (event in events) {
+            val song = library?.findSong(event.songUid)
+            if (event.skipped) {
+                totalSkips++
+                if (song != null) {
+                    val prevCount = skipAcc[song.uid]?.second ?: 0
+                    skipAcc[song.uid] = song to (prevCount + 1)
+                }
+            }
+
+            if (event.listenedMs <= 0L) {
+                continue
+            }
+
             totalListenedMs += event.listenedMs
             if (event.countedPlay) totalPlays++
             uniqueSongUids += event.songUid
 
-            val song = library?.findSong(event.songUid)
             if (song != null) {
                 songAcc.getOrPut(song.uid) { song to Accumulator() }.second.add(event)
 
@@ -209,7 +223,22 @@ object WrappedCalculator {
             )
         }
 
-        val habits = calculateHabits(events, period, resolvedRange, today, zoneId, locale)
+        val mostSkippedSong =
+            skipAcc.values
+                .sortedWith(
+                    compareByDescending<Pair<Song, Int>> { it.second }
+                        .thenBy { it.first.name.raw.lowercase(locale) },
+                )
+                .firstOrNull()
+                ?.let { (song, count) -> SkippedSong(song = song, skipCount = count) }
+
+        val listeningEvents = events.filter { it.listenedMs > 0L }
+        val habits =
+            if (listeningEvents.isNotEmpty()) {
+                calculateHabits(listeningEvents, period, resolvedRange, today, zoneId, locale)
+            } else {
+                null
+            }
 
         return WrappedSummary(
             period = period,
@@ -228,6 +257,8 @@ object WrappedCalculator {
             firstEventMs = firstEventMs,
             hasAnyHistoryEver = hasAnyHistoryEver,
             comparison = comparison,
+            mostSkippedSong = mostSkippedSong,
+            totalSkips = totalSkips,
         )
     }
 

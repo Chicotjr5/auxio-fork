@@ -21,18 +21,27 @@ package org.oxycblt.auxio.search
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
 import androidx.core.view.postDelayed
+import androidx.core.view.updatePadding
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.ItemTouchHelper
+import com.google.android.material.chip.Chip
 import com.google.android.material.transition.MaterialSharedAxis
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.FragmentSearchBinding
 import org.oxycblt.auxio.detail.DetailViewModel
@@ -43,12 +52,14 @@ import org.oxycblt.auxio.list.ListViewModel
 import org.oxycblt.auxio.list.PlainDivider
 import org.oxycblt.auxio.list.PlainHeader
 import org.oxycblt.auxio.list.menu.Menu
+import org.oxycblt.auxio.list.recycler.SwipeToQueueCallback
 import org.oxycblt.auxio.music.MusicType
 import org.oxycblt.auxio.music.MusicViewModel
 import org.oxycblt.auxio.music.PlaylistDecision
 import org.oxycblt.auxio.music.PlaylistMessage
 import org.oxycblt.auxio.playback.PlaybackDecision
 import org.oxycblt.auxio.playback.PlaybackViewModel
+import org.oxycblt.auxio.smart.FavoritesRepository
 import org.oxycblt.auxio.ui.FadingToolbarOffsetListener
 import org.oxycblt.auxio.util.collect
 import org.oxycblt.auxio.util.collectImmediately
@@ -83,6 +94,8 @@ class SearchFragment : ListFragment<Music, FragmentSearchBinding>() {
     override val playbackModel: PlaybackViewModel by activityViewModels()
     override val musicModel: MusicViewModel by activityViewModels()
     private val searchAdapter = SearchAdapter(this)
+    @Inject lateinit var favoritesRepository: FavoritesRepository
+    private var swipeHelper: ItemTouchHelper? = null
     private var getContentLauncher: ActivityResultLauncher<String>? = null
     private var pendingImportTarget: Playlist? = null
     private var imm: InputMethodManager? = null
@@ -138,6 +151,20 @@ class SearchFragment : ListFragment<Music, FragmentSearchBinding>() {
             addTextChangedListener { text ->
                 // Run the search with the updated text as the query
                 searchModel.search(text?.toString()?.trim())
+                updateRecentVisibility()
+            }
+
+            setOnEditorActionListener { v, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                    val q = v.text?.toString()?.trim().orEmpty()
+                    if (q.isNotEmpty()) {
+                        searchModel.saveRecentQuery(q)
+                    }
+                    hideKeyboard()
+                    true
+                } else {
+                    false
+                }
             }
 
             if (!launchedKeyboard) {
@@ -146,6 +173,38 @@ class SearchFragment : ListFragment<Music, FragmentSearchBinding>() {
                 showKeyboard(this)
                 launchedKeyboard = true
             }
+        }
+
+        val backCallback =
+            object : OnBackPressedCallback(false) {
+                override fun handleOnBackPressed() {
+                    hideKeyboard()
+                }
+            }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backCallback)
+
+        val initialPadLeft = binding.searchContent.paddingLeft
+        val initialPadTop = binding.searchContent.paddingTop
+        val initialPadRight = binding.searchContent.paddingRight
+        val initialPadBottom = binding.searchContent.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.searchContent) { view, insets ->
+            val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+            backCallback.isEnabled = imeVisible
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.updatePadding(
+                left = initialPadLeft,
+                top = initialPadTop,
+                right = initialPadRight,
+                bottom = initialPadBottom + ime.bottom,
+            )
+            insets
+        }
+
+        binding.searchClearRecent.setOnClickListener { searchModel.clearRecentQueries() }
+
+        binding.searchFilterFavorites.isChecked = searchModel.onlyFavorites.value
+        binding.searchFilterFavorites.setOnCheckedChangeListener { _, isChecked ->
+            searchModel.setOnlyFavorites(isChecked)
         }
 
         val filters = searchModel.filters
@@ -181,10 +240,28 @@ class SearchFragment : ListFragment<Music, FragmentSearchBinding>() {
                 item is PlainDivider || item is PlainHeader
             }
         }
+        swipeHelper =
+            SwipeToQueueCallback.attach(
+                recyclerView = binding.searchRecycler,
+                songForPosition = { pos -> searchAdapter.currentList.getOrNull(pos) as? Song },
+                canSwipe = { listModel.selected.value.isEmpty() },
+                onPlayNext = { song ->
+                    playbackModel.playNext(song)
+                    context?.showToast(R.string.lng_play_next_added)
+                },
+                onAddToQueue = { song ->
+                    playbackModel.addToQueue(song)
+                    context?.showToast(R.string.lng_queue_added)
+                },
+            )
 
         // --- VIEWMODEL SETUP ---
 
         collectImmediately(searchModel.searchResults, ::updateSearchResults)
+        collectImmediately(searchModel.recentQueries, ::updateRecentQueries)
+        collectImmediately(favoritesRepository.favoriteAddedMs) { favs ->
+            searchAdapter.setFavorites(favs.keys)
+        }
         collectImmediately(listModel.selected, ::updateSelection)
         collect(listModel.menu.flow, ::handleMenu)
         collect(musicModel.playlistDecision.flow, ::handlePlaylistDecision)
@@ -201,11 +278,17 @@ class SearchFragment : ListFragment<Music, FragmentSearchBinding>() {
 
     override fun onDestroyBinding(binding: FragmentSearchBinding) {
         super.onDestroyBinding(binding)
+        swipeHelper?.attachToRecyclerView(null)
+        swipeHelper = null
         binding.searchNormalToolbar.setOnMenuItemClickListener(null)
         binding.searchRecycler.adapter = null
     }
 
     override fun onRealClick(item: Music) {
+        val q = binding?.searchEditText?.text?.toString()?.trim().orEmpty()
+        if (q.isNotEmpty()) {
+            searchModel.saveRecentQuery(q)
+        }
         when (item) {
             is Song -> playbackModel.play(item, searchModel.playWith)
             is Album -> detailModel.showAlbum(item)
@@ -213,6 +296,33 @@ class SearchFragment : ListFragment<Music, FragmentSearchBinding>() {
             is Genre -> detailModel.showGenre(item)
             is Playlist -> detailModel.showPlaylist(item)
         }
+    }
+
+    private fun updateRecentQueries(queries: List<String>) {
+        val binding = binding ?: return
+        val group = binding.searchRecentChips
+        group.removeAllViews()
+        for (query in queries) {
+            val chip =
+                Chip(requireContext()).apply {
+                    text = query
+                    isCloseIconVisible = true
+                    setOnClickListener {
+                        binding.searchEditText.setText(query)
+                        binding.searchEditText.setSelection(query.length)
+                    }
+                    setOnCloseIconClickListener { searchModel.removeRecentQuery(query) }
+                }
+            group.addView(chip)
+        }
+        updateRecentVisibility()
+    }
+
+    private fun updateRecentVisibility() {
+        val binding = binding ?: return
+        val hasQuery = !binding.searchEditText.text.isNullOrBlank()
+        val hasRecent = searchModel.recentQueries.value.isNotEmpty()
+        binding.searchRecentContainer.isVisible = !hasQuery && hasRecent
     }
 
     override fun onOpenMenu(item: Music) {

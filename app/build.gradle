@@ -33,8 +33,8 @@ android {
 
     defaultConfig {
         applicationId "io.github.chicotjr5.auxio.fork"
-        versionName "4.2"
-        versionCode 76
+        versionName "4.3.0"
+        versionCode 78
 
         minSdk min_sdk
         // randomly flickers between deprecated and required depending on what mood my gradle is in
@@ -123,6 +123,8 @@ dependencies {
     testImplementation "junit:junit:4.13.2"
     testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:$kotlin_coroutines_version"
     testImplementation "org.json:json:20240303"
+    testImplementation "org.robolectric:robolectric:4.18.1"
+    testImplementation "androidx.test:core-ktx:1.7.0"
     androidTestImplementation "androidx.test:runner:1.7.0"
     androidTestImplementation "androidx.test.ext:junit:1.3.0"
 

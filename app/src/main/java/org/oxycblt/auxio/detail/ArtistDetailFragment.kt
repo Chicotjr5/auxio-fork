@@ -25,6 +25,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
+import androidx.recyclerview.widget.ItemTouchHelper
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -34,11 +35,13 @@ import org.oxycblt.auxio.detail.list.ArtistDetailListAdapter
 import org.oxycblt.auxio.list.Item
 import org.oxycblt.auxio.list.ListFragment
 import org.oxycblt.auxio.list.menu.Menu
+import org.oxycblt.auxio.list.recycler.SwipeToQueueCallback
 import org.oxycblt.auxio.music.PlaylistDecision
 import org.oxycblt.auxio.music.PlaylistMessage
 import org.oxycblt.auxio.music.resolve
 import org.oxycblt.auxio.music.resolveNames
 import org.oxycblt.auxio.playback.PlaybackDecision
+import org.oxycblt.auxio.smart.FavoritesRepository
 import org.oxycblt.auxio.util.collect
 import org.oxycblt.auxio.util.collectImmediately
 import org.oxycblt.auxio.util.getPlural
@@ -68,9 +71,11 @@ class ArtistDetailFragment : DetailFragment<Artist, Music>() {
     private val artistListAdapter = ArtistDetailListAdapter(this)
 
     @Inject lateinit var historyRepository: ListeningHistoryRepository
+    @Inject lateinit var favoritesRepository: FavoritesRepository
 
     private var baseInfoText: String? = null
     private var latestStats: List<SongPlayStats> = emptyList()
+    private var swipeHelper: ItemTouchHelper? = null
 
     override fun getDetailListAdapter() = artistListAdapter
 
@@ -82,6 +87,23 @@ class ArtistDetailFragment : DetailFragment<Artist, Music>() {
         // --- VIEWMODEL SETUP ---
         // DetailViewModel handles most initialization from the navigation argument.
         detailModel.setArtist(args.artistUid)
+        swipeHelper =
+            SwipeToQueueCallback.attach(
+                recyclerView = binding.detailRecycler,
+                songForPosition = { pos -> artistListAdapter.currentList.getOrNull(pos) as? Song },
+                canSwipe = { listModel.selected.value.isEmpty() },
+                onPlayNext = { song ->
+                    playbackModel.playNext(song)
+                    context?.showToast(R.string.lng_play_next_added)
+                },
+                onAddToQueue = { song ->
+                    playbackModel.addToQueue(song)
+                    context?.showToast(R.string.lng_queue_added)
+                },
+            )
+        collectImmediately(favoritesRepository.favoriteAddedMs) { favs ->
+            artistListAdapter.setFavorites(favs.keys)
+        }
         collectImmediately(detailModel.currentArtist, ::updateArtist)
         collectImmediately(detailModel.artistSongList, ::updateList)
         collect(detailModel.toShow.flow, ::handleShow)
@@ -105,6 +127,8 @@ class ArtistDetailFragment : DetailFragment<Artist, Music>() {
 
     override fun onDestroyBinding(binding: FragmentDetailBinding) {
         super.onDestroyBinding(binding)
+        swipeHelper?.attachToRecyclerView(null)
+        swipeHelper = null
         // Avoid possible race conditions that could cause a bad replace instruction to be consumed
         // during list initialization and crash the app. Could happen if the user is fast enough.
         detailModel.artistSongInstructions.consume()

@@ -22,17 +22,21 @@ import android.os.Bundle
 import androidx.core.view.isVisible
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
+import androidx.recyclerview.widget.ItemTouchHelper
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.FragmentDetailBinding
 import org.oxycblt.auxio.detail.list.GenreDetailListAdapter
 import org.oxycblt.auxio.list.Item
 import org.oxycblt.auxio.list.ListFragment
 import org.oxycblt.auxio.list.menu.Menu
+import org.oxycblt.auxio.list.recycler.SwipeToQueueCallback
 import org.oxycblt.auxio.music.PlaylistDecision
 import org.oxycblt.auxio.music.PlaylistMessage
 import org.oxycblt.auxio.music.resolve
 import org.oxycblt.auxio.playback.PlaybackDecision
+import org.oxycblt.auxio.smart.FavoritesRepository
 import org.oxycblt.auxio.util.collect
 import org.oxycblt.auxio.util.collectImmediately
 import org.oxycblt.auxio.util.getPlural
@@ -56,6 +60,8 @@ class GenreDetailFragment : DetailFragment<Genre, Music>() {
     // as a UID, as that is the only safe way to parcel an genre.
     private val args: GenreDetailFragmentArgs by navArgs()
     private val genreListAdapter = GenreDetailListAdapter(this)
+    @Inject lateinit var favoritesRepository: FavoritesRepository
+    private var swipeHelper: ItemTouchHelper? = null
 
     override fun getDetailListAdapter() = genreListAdapter
 
@@ -67,6 +73,23 @@ class GenreDetailFragment : DetailFragment<Genre, Music>() {
         // --- VIEWMODEL SETUP ---
         // DetailViewModel handles most initialization from the navigation argument.
         detailModel.setGenre(args.genreUid)
+        swipeHelper =
+            SwipeToQueueCallback.attach(
+                recyclerView = binding.detailRecycler,
+                songForPosition = { pos -> genreListAdapter.currentList.getOrNull(pos) as? Song },
+                canSwipe = { listModel.selected.value.isEmpty() },
+                onPlayNext = { song ->
+                    playbackModel.playNext(song)
+                    context?.showToast(R.string.lng_play_next_added)
+                },
+                onAddToQueue = { song ->
+                    playbackModel.addToQueue(song)
+                    context?.showToast(R.string.lng_queue_added)
+                },
+            )
+        collectImmediately(favoritesRepository.favoriteAddedMs) { favs ->
+            genreListAdapter.setFavorites(favs.keys)
+        }
         collectImmediately(detailModel.currentGenre, ::updateGenre)
         collectImmediately(detailModel.genreSongList, ::updateList)
         collect(detailModel.toShow.flow, ::handleShow)
@@ -85,6 +108,8 @@ class GenreDetailFragment : DetailFragment<Genre, Music>() {
 
     override fun onDestroyBinding(binding: FragmentDetailBinding) {
         super.onDestroyBinding(binding)
+        swipeHelper?.attachToRecyclerView(null)
+        swipeHelper = null
         // Avoid possible race conditions that could cause a bad replace instruction to be consumed
         // during list initialization and crash the app. Could happen if the user is fast enough.
         detailModel.genreSongInstructions.consume()

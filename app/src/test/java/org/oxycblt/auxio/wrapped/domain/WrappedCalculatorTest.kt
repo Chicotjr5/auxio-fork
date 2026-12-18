@@ -224,4 +224,73 @@ class WrappedCalculatorTest {
         assertEquals(100, comparison.playsDeltaPercent)
         assertTrue(summary.topSongs.first().isNewInTop)
     }
+
+    @Test
+    fun calculatesMostSkippedSong_withoutInflatingListeningStats() {
+        val artist = WrappedTestFixtures.fakeArtist("Artist")
+        val album = WrappedTestFixtures.fakeAlbum("Album", listOf(artist))
+        val songA = WrappedTestFixtures.fakeSong("Alpha", 180_000L, album, listOf(artist))
+        val songB = WrappedTestFixtures.fakeSong("Beta", 180_000L, album, listOf(artist))
+        val library = WrappedTestFixtures.fakeLibrary(listOf(songA, songB))
+
+        val today = LocalDate.of(2026, 12, 17)
+        val weekRange = WrappedPeriod.ThisWeek.resolve(today, zone)
+
+        val events =
+            listOf(
+                ListeningEvent(
+                    1,
+                    songB.uid,
+                    1000L,
+                    0L,
+                    false,
+                    "Beta",
+                    "Artist",
+                    "Album",
+                    skipped = true,
+                ),
+                ListeningEvent(
+                    2,
+                    songA.uid,
+                    2000L,
+                    0L,
+                    false,
+                    "Alpha",
+                    "Artist",
+                    "Album",
+                    skipped = true,
+                ),
+                ListeningEvent(
+                    3,
+                    songB.uid,
+                    3000L,
+                    8_000L,
+                    false,
+                    "Beta",
+                    "Artist",
+                    "Album",
+                    skipped = true,
+                ),
+            )
+
+        val summary =
+            WrappedCalculator.calculate(
+                events = events,
+                library = library,
+                period = WrappedPeriod.ThisWeek,
+                resolvedRange = weekRange,
+                firstEventMs = 1000L,
+                today = today,
+                zoneId = zone,
+            )
+
+        assertFalse(summary.isEmptyInRange)
+        assertEquals(3, summary.totalSkips)
+        assertEquals(8_000L, summary.totalListenedMs)
+        assertEquals(0, summary.totalPlays)
+        assertEquals(1, summary.uniqueSongsCount)
+        assertEquals(songB.uid, summary.mostSkippedSong?.song?.uid)
+        assertEquals(2, summary.mostSkippedSong?.skipCount)
+        assertNotNull(summary.habits)
+    }
 }

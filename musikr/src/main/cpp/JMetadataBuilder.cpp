@@ -196,10 +196,14 @@ jobject JMetadataBuilder::build() {
             "(Ljava/lang/String;JII)V");
     JStringRef jMimeType { env, this->mimeType };
 
-    JObjectRef jProperties { env, env->NewObject(*jPropertiesClass,
+    jobject propertiesObj = env->NewObject(*jPropertiesClass,
             jPropertiesInitMethod, *jMimeType,
             (jlong) properties->lengthInMilliseconds(), properties->bitrate(),
-            properties->sampleRate()) };
+            properties->sampleRate());
+    if (propertiesObj == nullptr || env->ExceptionCheck()) {
+        throw std::runtime_error("Failed to create Properties");
+    }
+    JObjectRef jProperties { env, propertiesObj };
 
     JClassRef jMetadataClass { env, "org/oxycblt/musikr/metadata/Metadata" };
     jmethodID jMetadataInitMethod = jMetadataClass.method("<init>",
@@ -208,12 +212,17 @@ jobject JMetadataBuilder::build() {
     auto jId3v2Map = id3v2.getObject();
     auto jXiphMap = xiph.getObject();
     auto jMp4Map = mp4.getObject();
+    jobject result = nullptr;
     if (cover.has_value()) {
         JByteArrayRef jCoverArray { env, cover.value() };
-        jobject result = env->NewObject(*jMetadataClass, jMetadataInitMethod,
+        result = env->NewObject(*jMetadataClass, jMetadataInitMethod,
                 **jId3v2Map, **jXiphMap, **jMp4Map, *jCoverArray, *jProperties);
-        return result;
+    } else {
+        result = env->NewObject(*jMetadataClass, jMetadataInitMethod,
+                **jId3v2Map, **jXiphMap, **jMp4Map, nullptr, *jProperties);
     }
-    return env->NewObject(*jMetadataClass, jMetadataInitMethod, **jId3v2Map,
-            **jXiphMap, **jMp4Map, nullptr, *jProperties);
+    if (result == nullptr || env->ExceptionCheck()) {
+        throw std::runtime_error("Failed to create Metadata");
+    }
+    return result;
 }

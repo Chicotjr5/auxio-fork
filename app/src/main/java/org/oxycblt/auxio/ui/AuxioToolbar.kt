@@ -212,6 +212,20 @@ constructor(
         getMenuButton(itemId)?.isEnabled = enabled
     }
 
+    @SuppressLint("RestrictedApi")
+    fun setMenuItemVisible(itemId: Int, visible: Boolean) {
+        val item = menuBuilder.findItem(itemId) ?: return
+        item.isVisible = visible
+        val button = getMenuButton(itemId)
+        if (button != null) {
+            button.isVisible = visible
+            binding.toolbarActionGroup.isVisible =
+                binding.toolbarActionGroup.children.any { it.isVisible }
+        } else {
+            rebuildActionButtons()
+        }
+    }
+
     val titleContainer: View
         get() = binding.toolbarTitleContainer
 

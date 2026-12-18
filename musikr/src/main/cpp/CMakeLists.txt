@@ -53,6 +53,7 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
         JStringRef.cpp
         JByteArrayRef.cpp
 )
+target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE -fvisibility=hidden)
 target_link_options(${CMAKE_PROJECT_NAME}
         # @Tolriq found that these flags can reduce the size of the linked
         # taglib + jni shim shared library. Kudos to them.

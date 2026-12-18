@@ -35,6 +35,7 @@ import org.oxycblt.auxio.databinding.ItemEditableSongBinding
 import org.oxycblt.auxio.list.EditableListListener
 import org.oxycblt.auxio.list.Item
 import org.oxycblt.auxio.list.PlainHeader
+import org.oxycblt.auxio.list.adapter.FavoriteIndicator
 import org.oxycblt.auxio.list.adapter.PlayingIndicatorAdapter
 import org.oxycblt.auxio.list.adapter.SelectionIndicatorAdapter
 import org.oxycblt.auxio.list.adapter.SimpleDiffCallback
@@ -228,7 +229,8 @@ private class PlaylistSongViewHolder
 private constructor(private val binding: ItemEditableSongBinding) :
     SelectionIndicatorAdapter.ViewHolder(binding.root),
     MaterialDragCallback.ViewHolder,
-    PlaylistDetailListAdapter.ViewHolder {
+    PlaylistDetailListAdapter.ViewHolder,
+    FavoriteIndicator {
     override val enabled: Boolean
         get() = binding.songDragHandle.isVisible
 
@@ -272,6 +274,10 @@ private constructor(private val binding: ItemEditableSongBinding) :
     override fun updateSelectionIndicator(isSelected: Boolean) {
         binding.interactBody.isActivated = isSelected
         binding.songAlbumCover.isActivated = isSelected
+    }
+
+    override fun updateFavoriteIndicator(isFavorite: Boolean) {
+        binding.songFavoriteIndicator.isVisible = isFavorite
     }
 
     override fun updatePlayingIndicator(isActive: Boolean, isPlaying: Boolean) {

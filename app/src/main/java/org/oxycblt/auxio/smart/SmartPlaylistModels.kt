@@ -23,6 +23,7 @@ import androidx.annotation.StringRes
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.list.Item
 import org.oxycblt.auxio.wrapped.data.SongPlayStats
+import org.oxycblt.auxio.wrapped.data.SongSkipCount
 import org.oxycblt.musikr.Music
 import org.oxycblt.musikr.Song
 
@@ -55,6 +56,24 @@ enum class SmartPlaylistType(
         R.string.lbl_smart_never_played,
         R.string.lng_empty_never_played,
         R.drawable.ic_song_24,
+    ),
+    RECENTLY_PLAYED(
+        "recently_played",
+        R.string.lbl_smart_recently_played,
+        R.string.lng_empty_recently_played,
+        R.drawable.ic_time_24,
+    ),
+    FORGOTTEN(
+        "forgotten",
+        R.string.lbl_smart_forgotten,
+        R.string.lng_empty_forgotten,
+        R.drawable.ic_calendar_24,
+    ),
+    MOST_SKIPPED(
+        "most_skipped",
+        R.string.lbl_smart_most_skipped,
+        R.string.lng_empty_most_skipped,
+        R.drawable.ic_skip_next_24,
     );
 
     companion object {
@@ -66,6 +85,8 @@ data class SmartPlaylist(val type: SmartPlaylistType, val songs: List<Song>) : I
 
 object SmartPlaylistCalculator {
     const val DEFAULT_LIMIT = 100
+    const val FORGOTTEN_MIN_PLAYS = 3
+    const val FORGOTTEN_AGE_MS = 30L * 24L * 60L * 60L * 1000L
 
     fun compute(
         type: SmartPlaylistType,
@@ -73,6 +94,8 @@ object SmartPlaylistCalculator {
         favoriteAddedMs: Map<Music.UID, Long>,
         statsByUid: Map<Music.UID, SongPlayStats>,
         limit: Int = DEFAULT_LIMIT,
+        skipCountsByUid: Map<Music.UID, Int> = emptyMap(),
+        nowMs: Long = System.currentTimeMillis(),
     ): List<Song> =
         when (type) {
             SmartPlaylistType.FAVORITES ->
@@ -107,6 +130,40 @@ object SmartPlaylistCalculator {
                     .sortedWith(
                         compareByDescending<Song> { it.addedMs }.thenBy { it.name.raw.lowercase() },
                     )
+
+            SmartPlaylistType.RECENTLY_PLAYED ->
+                songs
+                    .filter { (statsByUid[it.uid]?.lastPlayedAtMs ?: 0L) > 0L }
+                    .sortedWith(
+                        compareByDescending<Song> { statsByUid[it.uid]?.lastPlayedAtMs ?: 0L }
+                            .thenBy { it.name.raw.lowercase() },
+                    )
+                    .take(limit)
+
+            SmartPlaylistType.FORGOTTEN ->
+                songs
+                    .filter { song ->
+                        val st = statsByUid[song.uid]
+                        st != null &&
+                            st.playCount >= FORGOTTEN_MIN_PLAYS &&
+                            st.lastPlayedAtMs > 0L &&
+                            nowMs - st.lastPlayedAtMs >= FORGOTTEN_AGE_MS
+                    }
+                    .sortedWith(
+                        compareByDescending<Song> { statsByUid[it.uid]?.playCount ?: 0 }
+                            .thenBy { statsByUid[it.uid]?.lastPlayedAtMs ?: Long.MAX_VALUE }
+                            .thenBy { it.name.raw.lowercase() },
+                    )
+                    .take(limit)
+
+            SmartPlaylistType.MOST_SKIPPED ->
+                songs
+                    .filter { (skipCountsByUid[it.uid] ?: 0) > 0 }
+                    .sortedWith(
+                        compareByDescending<Song> { skipCountsByUid[it.uid] ?: 0 }
+                            .thenBy { it.name.raw.lowercase() },
+                    )
+                    .take(limit)
         }
 
     fun computeAll(
@@ -114,12 +171,24 @@ object SmartPlaylistCalculator {
         favoriteAddedMs: Map<Music.UID, Long>,
         stats: List<SongPlayStats>,
         limit: Int = DEFAULT_LIMIT,
+        skipCounts: List<SongSkipCount> = emptyList(),
+        nowMs: Long = System.currentTimeMillis(),
     ): List<SmartPlaylist> {
         val statsByUid = stats.associateBy { it.songUid }
+        val skipCountsByUid = skipCounts.associate { it.songUid to it.skipCount }
         return SmartPlaylistType.entries.map { type ->
             SmartPlaylist(
                 type = type,
-                songs = compute(type, songs, favoriteAddedMs, statsByUid, limit),
+                songs =
+                    compute(
+                        type = type,
+                        songs = songs,
+                        favoriteAddedMs = favoriteAddedMs,
+                        statsByUid = statsByUid,
+                        limit = limit,
+                        skipCountsByUid = skipCountsByUid,
+                        nowMs = nowMs,
+                    ),
             )
         }
     }

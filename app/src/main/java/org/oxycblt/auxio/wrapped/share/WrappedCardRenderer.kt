@@ -31,6 +31,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.FileProvider
+import androidx.core.view.isVisible
 import coil3.ImageLoader
 import coil3.request.ImageRequest
 import coil3.toBitmap
@@ -91,11 +92,28 @@ class WrappedCardRenderer @Inject constructor(private val imageLoader: ImageLoad
             when (variant) {
                 ShareCardVariant.SUMMARY_4_5,
                 ShareCardVariant.SUMMARY_9_16 -> {
-                    val coverBitmap = loadTopCoverBitmap(themedContext, summary)
+                    val songCoverBitmap =
+                        loadCoverBitmap(
+                            themedContext,
+                            summary.topSongs.firstOrNull()?.song?.cover,
+                            sizePx = 384,
+                        )
+                    val albumCoverBitmap =
+                        loadCoverBitmap(
+                            themedContext,
+                            summary.topAlbums.firstOrNull()?.album?.covers?.covers?.firstOrNull(),
+                            sizePx = 384,
+                        )
                     withContext(Dispatchers.Main) {
                         val binding =
                             ViewWrappedShareCardBinding.inflate(LayoutInflater.from(themedContext))
-                        bindCard(themedContext, binding, summary, coverBitmap)
+                        bindCard(
+                            context = themedContext,
+                            binding = binding,
+                            summary = summary,
+                            songCoverBitmap = songCoverBitmap,
+                            albumCoverBitmap = albumCoverBitmap,
+                        )
                         drawToBitmap(binding.root, widthPx, heightPx)
                     }
                 }
@@ -207,19 +225,14 @@ class WrappedCardRenderer @Inject constructor(private val imageLoader: ImageLoad
         return output
     }
 
-    private suspend fun loadTopCoverBitmap(context: Context, summary: WrappedSummary): Bitmap? {
-        val cover =
-            summary.topSongs.firstOrNull()?.song?.cover
-                ?: summary.topAlbums.firstOrNull()?.album?.covers?.covers?.firstOrNull()
-                ?: summary.topArtists.firstOrNull()?.artist?.covers?.covers?.firstOrNull()
-                ?: return null
-        return loadCoverBitmap(context, cover)
-    }
-
-    private suspend fun loadCoverBitmap(context: Context, cover: Cover?): Bitmap? {
+    private suspend fun loadCoverBitmap(
+        context: Context,
+        cover: Cover?,
+        sizePx: Int = 256,
+    ): Bitmap? {
         if (cover == null) return null
         return try {
-            val request = ImageRequest.Builder(context).data(cover).size(256).build()
+            val request = ImageRequest.Builder(context).data(cover).size(sizePx).build()
             imageLoader.execute(request).image?.toBitmap()
         } catch (_: Exception) {
             null
@@ -230,50 +243,57 @@ class WrappedCardRenderer @Inject constructor(private val imageLoader: ImageLoad
         context: Context,
         binding: ViewWrappedShareCardBinding,
         summary: WrappedSummary,
-        coverBitmap: Bitmap?,
+        songCoverBitmap: Bitmap?,
+        albumCoverBitmap: Bitmap?,
     ) {
         binding.shareCardPeriod.text = WrappedFormatUtil.formatPeriodLabel(context, summary)
         binding.shareCardDuration.text =
             WrappedFormatUtil.formatDuration(context, summary.totalListenedMs)
-        val playsStr = context.getPlural(R.plurals.fmt_wrapped_plays, summary.totalPlays)
-        val songsStr = context.getPlural(R.plurals.fmt_song_count, summary.uniqueSongsCount)
-        binding.shareCardStats.text = context.getString(R.string.fmt_two, playsStr, songsStr)
+        binding.shareCardSongs.text =
+            context.getPlural(R.plurals.fmt_song_count, summary.uniqueSongsCount)
+        binding.shareCardPlays.text =
+            context.getPlural(R.plurals.fmt_wrapped_plays, summary.totalPlays)
 
-        if (coverBitmap != null) {
-            binding.shareCardCover.setImageBitmap(coverBitmap)
-        } else {
-            binding.shareCardCover.setImageResource(R.drawable.ic_wrapped_48)
+        val topArtist = summary.topArtists.firstOrNull()?.artist?.name?.resolve(context)
+        binding.shareCardTopArtist.isVisible = topArtist != null
+        if (topArtist != null) {
+            binding.shareCardTopArtist.text =
+                "${context.getString(R.string.lbl_wrapped_story_top_artist)}: $topArtist"
         }
 
-        binding.shareCardTopArtists.text =
-            if (summary.topArtists.isNotEmpty()) {
-                summary.topArtists.take(3).joinToString("\n") {
-                    "${it.rank}. ${it.artist.name.resolve(context)}"
-                }
-            } else {
-                "—"
-            }
+        val topSong = summary.topSongs.firstOrNull()?.song
+        val topAlbum = summary.topAlbums.firstOrNull()?.album
+        binding.shareCardCoversRow.isVisible = topSong != null || topAlbum != null
 
-        binding.shareCardTopSongs.text =
-            if (summary.topSongs.isNotEmpty()) {
-                summary.topSongs.take(3).joinToString("\n") {
-                    "${it.rank}. ${it.song.name.resolve(context)}"
-                }
+        binding.shareCardSongContainer.isVisible = topSong != null
+        if (topSong != null) {
+            binding.shareCardSongTitle.text = topSong.name.resolve(context)
+            if (songCoverBitmap != null) {
+                binding.shareCardSongCover.setImageBitmap(songCoverBitmap)
             } else {
-                "—"
+                binding.shareCardSongCover.setImageResource(R.drawable.ic_song_24)
             }
+        }
+
+        binding.shareCardAlbumContainer.isVisible = topAlbum != null
+        if (topAlbum != null) {
+            binding.shareCardAlbumTitle.text = topAlbum.name.resolve(context)
+            if (albumCoverBitmap != null) {
+                binding.shareCardAlbumCover.setImageBitmap(albumCoverBitmap)
+            } else {
+                binding.shareCardAlbumCover.setImageResource(R.drawable.ic_album_24)
+            }
+        }
 
         val habits = summary.habits
-        binding.shareCardHabits.text =
-            if (habits != null) {
-                val hour =
-                    "${context.getString(R.string.lbl_wrapped_favorite_hour)}: ${WrappedFormatUtil.formatHour(context, habits.favoriteHour)}"
-                val streak =
-                    "${context.getString(R.string.lbl_wrapped_longest_streak)}: ${context.getPlural(R.plurals.fmt_wrapped_streak_days, habits.longestStreakDays)}"
-                context.getString(R.string.fmt_two, hour, streak)
-            } else {
-                ""
-            }
+        binding.shareCardHabits.isVisible = habits != null
+        if (habits != null) {
+            val hour =
+                "${context.getString(R.string.lbl_wrapped_favorite_hour)}: ${WrappedFormatUtil.formatHour(context, habits.favoriteHour)}"
+            val streak =
+                "${context.getString(R.string.lbl_wrapped_longest_streak)}: ${context.getPlural(R.plurals.fmt_wrapped_streak_days, habits.longestStreakDays)}"
+            binding.shareCardHabits.text = context.getString(R.string.fmt_two, hour, streak)
+        }
     }
 
     private fun bindTopCard(

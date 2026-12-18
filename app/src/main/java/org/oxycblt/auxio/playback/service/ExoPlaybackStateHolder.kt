@@ -50,6 +50,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import org.oxycblt.auxio.image.ImageSettings
 import org.oxycblt.auxio.music.MusicRepository
+import org.oxycblt.auxio.playback.EqualizerController
 import org.oxycblt.auxio.playback.PlaybackSettings
 import org.oxycblt.auxio.playback.SleepTimerManager
 import org.oxycblt.auxio.playback.persist.PersistenceRepository
@@ -80,6 +81,7 @@ class ExoPlaybackStateHolder(
     private val musicRepository: MusicRepository,
     private val imageSettings: ImageSettings,
     private val sleepTimerManager: SleepTimerManager,
+    private val equalizerController: EqualizerController,
 ) :
     PlaybackStateHolder,
     Player.Listener,
@@ -103,6 +105,7 @@ class ExoPlaybackStateHolder(
         replayGainProcessor.attach()
         playbackSettings.registerListener(this)
         imageSettings.registerListener(this)
+        equalizerController.attach(player.audioSessionId)
         player.skipSilenceEnabled = playbackSettings.skipSilence
         player.playbackParameters =
             PlaybackParameters(playbackSettings.playbackSpeed, playbackSettings.playbackPitch)
@@ -119,6 +122,7 @@ class ExoPlaybackStateHolder(
         replayGainProcessor.release()
         imageSettings.unregisterListener(this)
         playbackSettings.unregisterListener(this)
+        equalizerController.release()
         player.volume = 1f
         player.release()
     }
@@ -472,6 +476,7 @@ class ExoPlaybackStateHolder(
 
     override fun onAudioSessionIdChanged(audioSessionId: Int) {
         super.onAudioSessionIdChanged(audioSessionId)
+        equalizerController.attach(audioSessionId)
         manageAudioSession()
     }
 
@@ -490,6 +495,7 @@ class ExoPlaybackStateHolder(
                 AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION,
                 player.audioSessionId,
             )
+            equalizerController.attach(player.audioSessionId)
             openAudioEffectSessionId = player.audioSessionId
         } else {
             if (openAudioEffectSessionId != C.AUDIO_SESSION_ID_UNSET) {
@@ -682,6 +688,7 @@ class ExoPlaybackStateHolder(
         private val musicRepository: MusicRepository,
         private val imageSettings: ImageSettings,
         private val sleepTimerManager: SleepTimerManager,
+        private val equalizerController: EqualizerController,
     ) {
         fun create(): ExoPlaybackStateHolder {
             val audioSink =
@@ -729,6 +736,7 @@ class ExoPlaybackStateHolder(
                 musicRepository,
                 imageSettings,
                 sleepTimerManager,
+                equalizerController,
             )
         }
     }

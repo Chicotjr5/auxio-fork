@@ -177,4 +177,20 @@ class HistoryPortabilityTest {
         assertEquals(1, toInsert.size)
         assertEquals(2, skipped)
     }
+
+    @Test
+    fun jsonRoundTrip_preservesFavorites() {
+        val artist = WrappedTestFixtures.fakeArtist("Artist")
+        val album = WrappedTestFixtures.fakeAlbum("Album", listOf(artist))
+        val song = WrappedTestFixtures.fakeSong("Fav Song", 180_000L, album, listOf(artist))
+        val favorites = mapOf(song.uid to 1_765_000_000_000L)
+        val json =
+            HistoryPortability.exportJson(
+                emptyList(),
+                exportedAtMs = 1_765_000_000_000L,
+                favorites = favorites,
+            )
+        val parsed = HistoryPortability.parseImport(json, listOf(song))
+        assertEquals(favorites, parsed.favorites)
+    }
 }

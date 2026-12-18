@@ -18,15 +18,20 @@
  
 #include "JTagMap.h"
 
+#include <stdexcept>
+
 #include "JStringRef.h"
+#include "util.h"
 
 JTagMap::JTagMap(JNIEnv *env) : env(env) {
     auto jTagMapClass = std::make_unique < JClassRef
             > (env, "org/oxycblt/musikr/metadata/NativeTagMap");
     auto jTagMapInitMethod = jTagMapClass->method("<init>", "()V");
-    jTagMap = std::move(
-            std::make_unique < JObjectRef
-                    > (env, env->NewObject(**jTagMapClass, jTagMapInitMethod)));
+    jobject tagMapObj = env->NewObject(**jTagMapClass, jTagMapInitMethod);
+    if (tagMapObj == nullptr || env->ExceptionCheck()) {
+        throw std::runtime_error("Failed to create NativeTagMap");
+    }
+    jTagMap = std::make_unique < JObjectRef > (env, tagMapObj);
     jTagMapAddIdSingleMethod = jTagMapClass->method("addID",
             "(Ljava/lang/String;Ljava/lang/String;)V");
     jTagMapAddIdListMethod = jTagMapClass->method("addID",
@@ -53,17 +58,23 @@ void JTagMap::add_id(const TagLib::String id, const TagLib::String value) {
     JStringRef jId { env, id };
     JStringRef jValue { env, value };
     env->CallVoidMethod(**jTagMap, jTagMapAddIdSingleMethod, *jId, *jValue);
+    checkJniException(env, "NativeTagMap.addID(single) threw an exception");
 }
 
 void JTagMap::add_id(const TagLib::String id, const TagLib::StringList values) {
     JStringRef jId { env, id };
-    JObjectRef jValues { env, env->NewObject(**jArrayListClass,
-            jArrayListInitMethod) };
+    jobject listObj = env->NewObject(**jArrayListClass, jArrayListInitMethod);
+    if (listObj == nullptr || env->ExceptionCheck()) {
+        throw std::runtime_error("Failed to create ArrayList");
+    }
+    JObjectRef jValues { env, listObj };
     for (auto &value : values) {
         JStringRef jValue { env, value };
         env->CallBooleanMethod(*jValues, jArrayListAddMethod, *jValue);
+        checkJniException(env, "ArrayList.add threw an exception");
     }
     env->CallVoidMethod(**jTagMap, jTagMapAddIdListMethod, *jId, *jValues);
+    checkJniException(env, "NativeTagMap.addID(list) threw an exception");
 }
 
 void JTagMap::add_custom(const TagLib::String description,
@@ -72,19 +83,25 @@ void JTagMap::add_custom(const TagLib::String description,
     JStringRef jValue { env, value };
     env->CallVoidMethod(**jTagMap, jTagMapAddCustomSingleMethod, *jDescription,
             *jValue);
+    checkJniException(env, "NativeTagMap.addCustom(single) threw an exception");
 }
 
 void JTagMap::add_custom(const TagLib::String description,
         const TagLib::StringList values) {
     JStringRef jDescription { env, description };
-    JObjectRef jValues { env, env->NewObject(**jArrayListClass,
-            jArrayListInitMethod) };
+    jobject listObj = env->NewObject(**jArrayListClass, jArrayListInitMethod);
+    if (listObj == nullptr || env->ExceptionCheck()) {
+        throw std::runtime_error("Failed to create ArrayList");
+    }
+    JObjectRef jValues { env, listObj };
     for (auto &value : values) {
         JStringRef jValue { env, value };
         env->CallBooleanMethod(*jValues, jArrayListAddMethod, *jValue);
+        checkJniException(env, "ArrayList.add threw an exception");
     }
     env->CallVoidMethod(**jTagMap, jTagMapAddCustomListMethod, *jDescription,
             *jValues);
+    checkJniException(env, "NativeTagMap.addCustom(list) threw an exception");
 }
 
 void JTagMap::add_combined(const TagLib::String id,
@@ -94,25 +111,31 @@ void JTagMap::add_combined(const TagLib::String id,
     JStringRef jValue { env, value };
     env->CallVoidMethod(**jTagMap, jTagMapAddCombinedSingleMethod, *jId,
             *jDescription, *jValue);
+    checkJniException(env,
+            "NativeTagMap.addCombined(single) threw an exception");
 }
 
 void JTagMap::add_combined(const TagLib::String id,
         const TagLib::String description, const TagLib::StringList values) {
     JStringRef jId { env, id };
     JStringRef jDescription { env, description };
-    JObjectRef jValues { env, env->NewObject(**jArrayListClass,
-            jArrayListInitMethod) };
+    jobject listObj = env->NewObject(**jArrayListClass, jArrayListInitMethod);
+    if (listObj == nullptr || env->ExceptionCheck()) {
+        throw std::runtime_error("Failed to create ArrayList");
+    }
+    JObjectRef jValues { env, listObj };
     for (auto &value : values) {
         JStringRef jValue { env, value };
         env->CallBooleanMethod(*jValues, jArrayListAddMethod, *jValue);
+        checkJniException(env, "ArrayList.add threw an exception");
     }
     env->CallVoidMethod(**jTagMap, jTagMapAddCombinedListMethod, *jId,
             *jDescription, *jValues);
+    checkJniException(env, "NativeTagMap.addCombined(list) threw an exception");
 }
 
 std::unique_ptr<JObjectRef> JTagMap::getObject() {
-    return std::move(
-            std::make_unique < JObjectRef
-                    > (env, env->CallObjectMethod(**jTagMap,
-                            jTagMapGetObjectMethod)));
+    jobject mapObj = env->CallObjectMethod(**jTagMap, jTagMapGetObjectMethod);
+    checkJniException(env, "NativeTagMap.getObject() threw an exception");
+    return std::make_unique < JObjectRef > (env, mapObj);
 }

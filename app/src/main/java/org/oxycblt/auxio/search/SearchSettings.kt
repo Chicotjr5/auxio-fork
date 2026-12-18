@@ -22,6 +22,7 @@ import android.content.Context
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import org.json.JSONArray
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.music.MusicType
 import org.oxycblt.auxio.settings.Settings
@@ -34,6 +35,10 @@ import org.oxycblt.auxio.settings.Settings
 interface SearchSettings : Settings<Nothing> {
     /** The type of Music the search view should filter to. */
     var filters: Set<MusicType>
+    /** Recent search queries (most recent first, max 10). */
+    var recentQueries: List<String>
+    /** Whether search should restrict results to favorite songs and their parents. */
+    var onlyFavorites: Boolean
 }
 
 class SearchSettingsImpl @Inject constructor(@ApplicationContext context: Context) :
@@ -57,6 +62,46 @@ class SearchSettingsImpl @Inject constructor(@ApplicationContext context: Contex
             sharedPreferences.edit { putInt(getString(R.string.set_key_search_filters), intCode) }
         }
 
+    override var recentQueries: List<String>
+        get() {
+            val raw = sharedPreferences.getString(getString(R.string.set_key_search_recent), null)
+            if (raw.isNullOrBlank()) return emptyList()
+            return try {
+                val arr = JSONArray(raw)
+                buildList(arr.length()) {
+                    for (i in 0 until arr.length()) {
+                        val q = arr.optString(i, "").trim()
+                        if (q.isNotEmpty() && q !in this) add(q)
+                    }
+                }
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+        set(value) {
+            val arr = JSONArray()
+            value
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .take(MAX_RECENT)
+                .forEach {
+                    arr.put(it)
+                }
+            sharedPreferences.edit {
+                putString(getString(R.string.set_key_search_recent), arr.toString())
+            }
+        }
+
+    override var onlyFavorites: Boolean
+        get() =
+            sharedPreferences.getBoolean(getString(R.string.set_key_search_only_favorites), false)
+        set(value) {
+            sharedPreferences.edit {
+                putBoolean(getString(R.string.set_key_search_only_favorites), value)
+            }
+        }
+
     override fun migrate() {
         val filter = MusicType.fromIntCode(sharedPreferences.getInt(OLD_KEY_SEARCH_FILTER, 0))
         val intCode =
@@ -73,6 +118,7 @@ class SearchSettingsImpl @Inject constructor(@ApplicationContext context: Contex
 
     private companion object {
         const val OLD_KEY_SEARCH_FILTER = "KEY_SEARCH_FILTER"
+        const val MAX_RECENT = 10
         const val BIT_SONGS = 0b00001
         const val BIT_ALBUMS = 0b00010
         const val BIT_ARTISTS = 0b00100

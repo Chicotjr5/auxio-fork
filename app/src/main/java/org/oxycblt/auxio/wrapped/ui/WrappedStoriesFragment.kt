@@ -18,15 +18,28 @@
  
 package org.oxycblt.auxio.wrapped.ui
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
+import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.LinearInterpolator
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.appcompat.R as AR
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.fragment.app.activityViewModels
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.viewpager2.widget.ViewPager2
@@ -43,6 +56,7 @@ import org.oxycblt.auxio.playback.PlaybackViewModel
 import org.oxycblt.auxio.ui.ViewBindingFragment
 import org.oxycblt.auxio.util.collectImmediately
 import org.oxycblt.auxio.util.getAttrColorCompat
+import org.oxycblt.auxio.util.recycler
 import org.oxycblt.auxio.util.showToast
 import org.oxycblt.auxio.wrapped.WrappedViewModel
 import org.oxycblt.auxio.wrapped.domain.WrappedSummary
@@ -60,8 +74,45 @@ class WrappedStoriesFragment :
     @Inject lateinit var cardRenderer: WrappedCardRenderer
 
     private val storiesAdapter = WrappedStoriesAdapter(this)
+    private val progressFills = mutableListOf<View>()
     private var lastSummary: WrappedSummary? = null
     private var slideCount = 0
+    private var progressAnimator: ValueAnimator? = null
+    private var cardAnimator: Animator? = null
+    private var progressCancelled = false
+    private var isAutoPlayEnabled = true
+    private var isUserDragging = false
+    private var hasAnimatedFirstPage = false
+
+    private val pageChangeCallback =
+        object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                startProgressFor(position)
+                if (hasAnimatedFirstPage || position > 0) {
+                    hasAnimatedFirstPage = true
+                    animateCardAndConfetti(position)
+                } else {
+                    hasAnimatedFirstPage = true
+                }
+            }
+
+            override fun onPageScrollStateChanged(state: Int) {
+                when (state) {
+                    ViewPager2.SCROLL_STATE_DRAGGING -> {
+                        isUserDragging = true
+                        progressAnimator?.pause()
+                    }
+                    ViewPager2.SCROLL_STATE_IDLE -> {
+                        isUserDragging = false
+                        val current = binding?.wrappedStoriesPager?.currentItem ?: 0
+                        if (isAutoPlayEnabled && isResumed && current < slideCount - 1) {
+                            progressAnimator?.resume()
+                        }
+                    }
+                    else -> Unit
+                }
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,24 +140,45 @@ class WrappedStoriesFragment :
             insets
         }
 
-        binding.wrappedStoriesPager.adapter = storiesAdapter
-        binding.wrappedStoriesPager.registerOnPageChangeCallback(
-            object : ViewPager2.OnPageChangeCallback() {
-                override fun onPageSelected(position: Int) {
-                    updateProgressBars(position)
-                }
-            },
-        )
+        binding.wrappedStoriesPager.apply {
+            adapter = storiesAdapter
+            recycler().apply {
+                clipChildren = false
+                clipToPadding = false
+            }
+            registerOnPageChangeCallback(pageChangeCallback)
+        }
 
+        binding.wrappedStoriesAutoplayBtn.setOnClickListener { toggleAutoPlay() }
         binding.wrappedStoriesCloseBtn.setOnClickListener { findNavController().navigateUp() }
         binding.wrappedStoriesShareBtn.setOnClickListener { onShareCard() }
 
+        updateAutoplayButton(binding.wrappedStoriesPager.currentItem)
         collectImmediately(wrappedModel.summary, ::updateSummary)
     }
 
+    override fun onResume() {
+        super.onResume()
+        val current = binding?.wrappedStoriesPager?.currentItem ?: 0
+        if (isAutoPlayEnabled && !isUserDragging && current < slideCount - 1) {
+            progressAnimator?.resume()
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        progressAnimator?.pause()
+    }
+
     override fun onDestroyBinding(binding: FragmentWrappedStoriesBinding) {
-        super.onDestroyBinding(binding)
+        cancelProgressAnimator()
+        cardAnimator?.cancel()
+        cardAnimator = null
+        binding.wrappedStoriesConfetti.clear()
+        progressFills.clear()
+        binding.wrappedStoriesPager.unregisterOnPageChangeCallback(pageChangeCallback)
         binding.wrappedStoriesPager.adapter = null
+        super.onDestroyBinding(binding)
     }
 
     private fun updateSummary(summary: WrappedSummary) {
@@ -121,19 +193,29 @@ class WrappedStoriesFragment :
         }
 
         val slides = buildSlides(summary)
+        val changed = storiesAdapter.submitSlides(slides)
         slideCount = slides.size
-        storiesAdapter.submitSlides(slides)
-        rebuildProgressBars(slides.size, binding.wrappedStoriesPager.currentItem)
+        if (changed || progressFills.size != slides.size) {
+            val currentPos =
+                binding.wrappedStoriesPager.currentItem.coerceIn(
+                    0,
+                    (slides.size - 1).coerceAtLeast(0),
+                )
+            rebuildProgressBars(slides.size, currentPos)
+            startProgressFor(currentPos)
+        }
     }
 
     private fun buildSlides(summary: WrappedSummary): List<WrappedStorySlide> {
         val slides = mutableListOf<WrappedStorySlide>()
         slides += WrappedStorySlide.Intro(summary)
-        if (summary.topArtists.isNotEmpty())
+        if (summary.topArtists.isNotEmpty()) {
             slides += WrappedStorySlide.TopArtist(summary.topArtists)
+        }
         if (summary.topSongs.isNotEmpty()) slides += WrappedStorySlide.TopSong(summary.topSongs)
         if (summary.topAlbums.isNotEmpty()) slides += WrappedStorySlide.TopAlbum(summary.topAlbums)
         if (summary.topGenres.isNotEmpty()) slides += WrappedStorySlide.TopGenre(summary.topGenres)
+        summary.mostSkippedSong?.let { slides += WrappedStorySlide.MostSkipped(it) }
         summary.habits?.let { slides += WrappedStorySlide.Habits(it) }
         slides += WrappedStorySlide.Summary(summary)
         return slides
@@ -142,28 +224,217 @@ class WrappedStoriesFragment :
     private fun rebuildProgressBars(count: Int, activePos: Int) {
         val container = requireBinding().wrappedStoriesProgressContainer
         container.removeAllViews()
+        progressFills.clear()
         val gapPx = resources.getDimensionPixelSize(R.dimen.spacing_tiny)
+        val cornerRadius = resources.displayMetrics.density * 2f
+        val activeColor = requireContext().getAttrColorCompat(AR.attr.colorPrimary).defaultColor
+        val inactiveColor =
+            requireContext().getAttrColorCompat(MR.attr.colorSurfaceContainerHighest).defaultColor
+
         for (i in 0 until count) {
-            val bar = View(requireContext())
+            val track =
+                FrameLayout(requireContext()).apply {
+                    background =
+                        GradientDrawable().apply {
+                            setColor(inactiveColor)
+                            this.cornerRadius = cornerRadius
+                        }
+                    clipToOutline = true
+                }
+            val fill =
+                View(requireContext()).apply {
+                    background =
+                        GradientDrawable().apply {
+                            setColor(activeColor)
+                            this.cornerRadius = cornerRadius
+                        }
+                    pivotX = 0f
+                    scaleX = if (i < activePos) 1f else 0f
+                }
+            track.addView(
+                fill,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                ),
+            )
+            progressFills += fill
+
             val params =
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
                     if (i < count - 1) marginEnd = gapPx
                 }
-            container.addView(bar, params)
+            container.addView(track, params)
         }
-        updateProgressBars(activePos)
     }
 
-    private fun updateProgressBars(activePos: Int) {
-        val container = requireBinding().wrappedStoriesProgressContainer
-        val activeColor = requireContext().getAttrColorCompat(AR.attr.colorPrimary).defaultColor
-        val inactiveColor =
-            requireContext().getAttrColorCompat(MR.attr.colorSurfaceContainerHighest).defaultColor
-        for (i in 0 until container.childCount) {
-            container
-                .getChildAt(i)
-                .setBackgroundColor(if (i <= activePos) activeColor else inactiveColor)
+    private fun startProgressFor(position: Int) {
+        cancelProgressAnimator()
+        if (slideCount <= 0 || progressFills.isEmpty()) return
+
+        for (i in progressFills.indices) {
+            progressFills[i].scaleX = if (i < position) 1f else 0f
         }
+
+        val isLastSlide = position >= slideCount - 1
+        updateAutoplayButton(position)
+        if (isLastSlide) {
+            progressFills[position].scaleX = 1f
+            return
+        }
+
+        val activeFill = progressFills.getOrNull(position) ?: return
+        progressCancelled = false
+        val animator =
+            ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = AUTO_ADVANCE_MS
+                interpolator = LinearInterpolator()
+                addUpdateListener { anim -> activeFill.scaleX = anim.animatedValue as Float }
+                addListener(
+                    object : AnimatorListenerAdapter() {
+                        override fun onAnimationEnd(animation: Animator) {
+                            if (
+                                !progressCancelled &&
+                                    isAutoPlayEnabled &&
+                                    isResumed &&
+                                    position < slideCount - 1
+                            ) {
+                                binding?.wrappedStoriesPager?.setCurrentItem(position + 1, true)
+                            }
+                        }
+                    },
+                )
+            }
+        progressAnimator = animator
+        animator.start()
+        if (!isAutoPlayEnabled || isUserDragging || !isResumed) {
+            animator.pause()
+        }
+    }
+
+    private fun cancelProgressAnimator() {
+        progressCancelled = true
+        progressAnimator?.cancel()
+        progressAnimator = null
+    }
+
+    private fun toggleAutoPlay() {
+        val pager = binding?.wrappedStoriesPager ?: return
+        val current = pager.currentItem
+        isAutoPlayEnabled = !isAutoPlayEnabled
+        if (isAutoPlayEnabled) {
+            if (current >= slideCount - 1 && slideCount > 1) {
+                pager.setCurrentItem(0, true)
+            } else {
+                val anim = progressAnimator
+                if (anim == null || !anim.isStarted) {
+                    startProgressFor(current)
+                } else {
+                    anim.resume()
+                }
+            }
+        } else {
+            progressAnimator?.pause()
+        }
+        updateAutoplayButton(pager.currentItem)
+    }
+
+    private fun updateAutoplayButton(position: Int) {
+        val btn = binding?.wrappedStoriesAutoplayBtn ?: return
+        val isLastSlide = slideCount > 0 && position >= slideCount - 1
+        btn.isVisible = slideCount > 1 && !isLastSlide
+        btn.setIconResource(
+            if (isAutoPlayEnabled) R.drawable.ic_pause_24 else R.drawable.ic_play_24,
+        )
+        btn.contentDescription =
+            getString(
+                if (isAutoPlayEnabled) {
+                    R.string.desc_wrapped_autoplay_pause
+                } else {
+                    R.string.desc_wrapped_autoplay_play
+                },
+            )
+    }
+
+    private fun animateCardAndConfetti(position: Int, retryCount: Int = 0) {
+        val b = binding ?: return
+        val holder = b.wrappedStoriesPager.recycler().findViewHolderForAdapterPosition(position)
+        if (holder == null) {
+            if (retryCount < 2) {
+                b.wrappedStoriesPager.post { animateCardAndConfetti(position, retryCount + 1) }
+            }
+            return
+        }
+
+        val card = holder.itemView.findViewWithTag<View>("story_card") ?: return
+        cardAnimator?.cancel()
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            card.scaleX = 1f
+            card.scaleY = 1f
+            return
+        }
+
+        card.scaleX = 0.94f
+        card.scaleY = 0.94f
+
+        val expand =
+            AnimatorSet().apply {
+                duration = 220L
+                interpolator = FastOutSlowInInterpolator()
+                playTogether(
+                    ObjectAnimator.ofFloat(card, View.SCALE_X, 0.94f, 1.05f),
+                    ObjectAnimator.ofFloat(card, View.SCALE_Y, 0.94f, 1.05f),
+                )
+            }
+
+        val contract =
+            AnimatorSet().apply {
+                duration = 180L
+                interpolator = AccelerateDecelerateInterpolator()
+                playTogether(
+                    ObjectAnimator.ofFloat(card, View.SCALE_X, 1.05f, 0.98f),
+                    ObjectAnimator.ofFloat(card, View.SCALE_Y, 1.05f, 0.98f),
+                )
+                addListener(
+                    object : AnimatorListenerAdapter() {
+                        override fun onAnimationStart(animation: Animator) {
+                            emitConfettiFromCard(card)
+                        }
+                    },
+                )
+            }
+
+        val settle =
+            AnimatorSet().apply {
+                duration = 180L
+                interpolator = DecelerateInterpolator()
+                playTogether(
+                    ObjectAnimator.ofFloat(card, View.SCALE_X, 0.98f, 1.0f),
+                    ObjectAnimator.ofFloat(card, View.SCALE_Y, 0.98f, 1.0f),
+                )
+            }
+
+        cardAnimator =
+            AnimatorSet().apply {
+                playSequentially(expand, contract, settle)
+                start()
+            }
+    }
+
+    private fun emitConfettiFromCard(card: View) {
+        val confetti = binding?.wrappedStoriesConfetti ?: return
+        if (!card.isAttachedToWindow || !confetti.isAttachedToWindow) return
+
+        val cardLoc = IntArray(2)
+        val confettiLoc = IntArray(2)
+        card.getLocationInWindow(cardLoc)
+        confetti.getLocationInWindow(confettiLoc)
+
+        val left = (cardLoc[0] - confettiLoc[0]).toFloat()
+        val top = (cardLoc[1] - confettiLoc[1]).toFloat()
+        val width = card.width * card.scaleX
+        val height = card.height * card.scaleY
+        confetti.burstFromCardSides(RectF(left, top, left + width, top + height))
     }
 
     override fun onPlaySong(song: Song) {
@@ -193,5 +464,9 @@ class WrappedStoriesFragment :
             )
         findNavController().navigateUp()
         musicModel.createPlaylist(songs = songs, template = template)
+    }
+
+    private companion object {
+        const val AUTO_ADVANCE_MS = 7_000L
     }
 }

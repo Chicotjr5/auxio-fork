@@ -65,6 +65,7 @@ class SongDetailDialog : ViewBindingMaterialDialogFragment<DialogSongDetailBindi
 
     private var currentProps: List<SongProperty> = emptyList()
     private var currentStats: SongPlayStats? = null
+    private var currentSkipCount: Int = 0
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         DialogSongDetailBinding.inflate(inflater)
@@ -92,6 +93,16 @@ class SongDetailDialog : ViewBindingMaterialDialogFragment<DialogSongDetailBindi
                     .collect(::updateSongStats)
             }
         }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                detailModel.currentSong
+                    .flatMapLatest { song ->
+                        if (song != null) historyRepository.observeSongSkipCount(song.uid)
+                        else flowOf(0)
+                    }
+                    .collect(::updateSkipCount)
+            }
+        }
     }
 
     private fun updateSong(song: Song?) {
@@ -112,11 +123,16 @@ class SongDetailDialog : ViewBindingMaterialDialogFragment<DialogSongDetailBindi
         renderProperties()
     }
 
+    private fun updateSkipCount(skipCount: Int) {
+        currentSkipCount = skipCount
+        renderProperties()
+    }
+
     private fun renderProperties() {
         val props = currentProps.toMutableList()
         val stats = currentStats
+        val ctx = requireContext()
         if (stats != null && stats.playCount > 0) {
-            val ctx = requireContext()
             val playsStr = ctx.getPlural(R.plurals.fmt_wrapped_plays, stats.playCount)
             val lastStr =
                 ctx.getString(
@@ -127,6 +143,15 @@ class SongDetailDialog : ViewBindingMaterialDialogFragment<DialogSongDetailBindi
                 SongProperty(
                     R.string.lbl_wrapped_plays,
                     SongProperty.Value.Text(ctx.getString(R.string.fmt_two, playsStr, lastStr)),
+                )
+        }
+        if (currentSkipCount > 0) {
+            props +=
+                SongProperty(
+                    R.string.lbl_wrapped_skips,
+                    SongProperty.Value.Text(
+                        ctx.getPlural(R.plurals.fmt_wrapped_skips, currentSkipCount),
+                    ),
                 )
         }
         detailAdapter.update(props, UpdateInstructions.Replace(0))

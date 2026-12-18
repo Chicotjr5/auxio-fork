@@ -48,9 +48,15 @@ constructor(
                 libraryFlow,
                 favoritesRepository.favoriteAddedMs,
                 historyRepository.observeAllSongStats(),
-            ) { library, favorites, stats ->
+                historyRepository.observeAllSkipCounts(),
+            ) { library, favorites, stats, skipCounts ->
                 val songs = library?.songs ?: emptyList()
-                SmartPlaylistCalculator.computeAll(songs, favorites, stats)
+                SmartPlaylistCalculator.computeAll(
+                    songs = songs,
+                    favoriteAddedMs = favorites,
+                    stats = stats,
+                    skipCounts = skipCounts,
+                )
             }
             .flowOn(Dispatchers.Default)
             .stateIn(

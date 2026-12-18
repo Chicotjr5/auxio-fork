@@ -19,6 +19,7 @@
 package org.oxycblt.auxio.settings
 
 import android.os.Bundle
+import android.view.View
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import androidx.preference.Preference
@@ -29,7 +30,10 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.music.MusicViewModel
 import org.oxycblt.auxio.settings.ui.WrappedDialogPreference
+import org.oxycblt.auxio.util.collectImmediately
 import org.oxycblt.auxio.util.navigateSafe
+import org.oxycblt.auxio.wrapped.WrappedViewModel
+import org.oxycblt.auxio.wrapped.ui.WrappedManageDialog
 import timber.log.Timber as L
 
 /**
@@ -40,6 +44,7 @@ import timber.log.Timber as L
 @AndroidEntryPoint
 class RootPreferenceFragment : BasePreferenceFragment(R.xml.preferences_root) {
     private val musicModel: MusicViewModel by activityViewModels()
+    private val wrappedModel: WrappedViewModel by activityViewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +53,20 @@ class RootPreferenceFragment : BasePreferenceFragment(R.xml.preferences_root) {
         returnTransition = MaterialFadeThrough()
         exitTransition = MaterialFadeThrough()
         reenterTransition = MaterialSharedAxis(MaterialSharedAxis.X, false)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        collectImmediately(wrappedModel.trackingPaused) { paused ->
+            findPreference<Preference>(getString(R.string.set_key_wrapped))
+                ?.setSummary(
+                    if (paused) {
+                        R.string.lng_wrapped_tracking_paused
+                    } else {
+                        R.string.set_wrapped_desc
+                    },
+                )
+        }
     }
 
     override fun onOpenDialogPreference(preference: WrappedDialogPreference) {
@@ -81,6 +100,14 @@ class RootPreferenceFragment : BasePreferenceFragment(R.xml.preferences_root) {
             getString(R.string.set_key_audio) -> {
                 L.d("Navigating to audio preferences")
                 findNavController().navigateSafe(RootPreferenceFragmentDirections.audioPeferences())
+            }
+            getString(R.string.set_key_wrapped) -> {
+                if (
+                    !childFragmentManager.isStateSaved &&
+                        childFragmentManager.findFragmentByTag("wrapped_manage") == null
+                ) {
+                    WrappedManageDialog().show(childFragmentManager, "wrapped_manage")
+                }
             }
             getString(R.string.set_key_reindex) -> musicModel.refresh()
             getString(R.string.set_key_rescan) -> musicModel.rescan()

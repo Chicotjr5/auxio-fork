@@ -54,6 +54,7 @@ class WrappedRoomModule {
                 ListeningHistoryDatabase::class.java,
                 "listening_history.db",
             )
+            .addMigrations(ListeningHistoryDatabase.MIGRATION_1_2)
             .build()
 
     @Provides

@@ -19,13 +19,22 @@
 #include "JInputStream.h"
 
 #include <cmath>
+#include <stdexcept>
 
 #include "JClassRef.h"
 #include "JByteArrayRef.h"
 #include "JStringRef.h"
+#include "util.h"
+
+namespace {
+constexpr size_t kMaxReadBlockSize = 256U * 1024U * 1024U;
+}
 
 JInputStream::JInputStream(JNIEnv *env, jobject jInputStream) : env(env), jInputStream(
         jInputStream) {
+    if (jInputStream == nullptr) {
+        throw std::runtime_error("InputStream is null");
+    }
     JClassRef jInputStreamClass = { env,
             "org/oxycblt/musikr/metadata/NativeInputStream" };
     if (!env->IsInstanceOf(jInputStream, *jInputStreamClass)) {
@@ -46,7 +55,8 @@ JInputStream::JInputStream(JNIEnv *env, jobject jInputStream) : env(env), jInput
     jInputStreamLengthMethod = jInputStreamClass.method("length", "()J");
     JStringRef jName = { env, reinterpret_cast<jstring>(env->CallObjectMethod(
             jInputStream, jInputStreamNameMethod)) };
-    _name = TagLib::String(env->GetStringUTFChars(*jName, nullptr));
+    checkJniException(env, "NativeInputStream.name() threw an exception");
+    _name = jName.copy();
 }
 
 JInputStream::~JInputStream() {
@@ -61,20 +71,28 @@ TagLib::FileName /* const char * */JInputStream::name() const {
 jint JInputStream::readBlockImpl(TagLib::ByteVector &buf) {
     jobject wrappedByteBuffer = env->NewDirectByteBuffer(buf.data(),
             buf.size());
-    if (wrappedByteBuffer == nullptr) {
+    if (wrappedByteBuffer == nullptr || env->ExceptionCheck()) {
         throw std::runtime_error("Failed to wrap ByteBuffer");
     }
     JObjectRef byteBuffer { env, wrappedByteBuffer };
     jint read = env->CallIntMethod(jInputStream, jInputStreamReadBlockMethod,
             *byteBuffer);
+    checkJniException(env, "NativeInputStream.readBlock() threw an exception");
     return read;
 }
 
 TagLib::ByteVector JInputStream::readBlock(size_t length) {
+    if (length > kMaxReadBlockSize) {
+        throw std::length_error("Requested read block exceeds maximum size");
+    }
     // We have to invert the buffer allocation here
     TagLib::ByteVector buf { static_cast<unsigned int>(length), 0 };
     jint read = readBlockImpl(buf);
     if (read >= 0) {
+        if (static_cast<size_t>(read) > buf.size()) {
+            throw std::runtime_error(
+                    "readBlock returned count exceeding buffer size");
+        }
         buf.resize(read);
         return buf;
     } else if (read == -1) {
@@ -103,7 +121,10 @@ bool JInputStream::readOnly() const {
 }
 
 bool JInputStream::isOpen() const {
-    return env->CallBooleanMethod(jInputStream, jInputStreamIsOpenMethod);
+    jboolean open = env->CallBooleanMethod(jInputStream,
+            jInputStreamIsOpenMethod);
+    checkJniException(env, "NativeInputStream.isOpen() threw an exception");
+    return open;
 }
 
 void JInputStream::seek(TagLib::offset_t offset, Position p) {
@@ -123,6 +144,7 @@ void JInputStream::seek(TagLib::offset_t offset, Position p) {
                 jInputStreamSeekFromEndMethod, joffset);
         break;
     }
+    checkJniException(env, "NativeInputStream.seek() threw an exception");
     if (!result) {
         throw std::runtime_error("Failed to seek, see logs");
     }
@@ -134,6 +156,7 @@ void JInputStream::clear() {
 
 TagLib::offset_t JInputStream::tell() const {
     jlong jposition = env->CallLongMethod(jInputStream, jInputStreamTellMethod);
+    checkJniException(env, "NativeInputStream.tell() threw an exception");
     if (jposition == INT64_MIN) {
         throw std::runtime_error("Failed to get position, see logs");
     }
@@ -142,6 +165,7 @@ TagLib::offset_t JInputStream::tell() const {
 
 TagLib::offset_t JInputStream::length() {
     jlong jlength = env->CallLongMethod(jInputStream, jInputStreamLengthMethod);
+    checkJniException(env, "NativeInputStream.length() threw an exception");
     if (jlength == INT64_MIN) {
         throw std::runtime_error("Failed to get length, see logs");
     }

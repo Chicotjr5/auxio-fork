@@ -17,14 +17,38 @@
  */
  
 #include "JStringRef.h"
+
+#include <cstdint>
+#include <limits>
+#include <stdexcept>
+
 #include "util.h"
 
 JStringRef::JStringRef(JNIEnv *env, jstring jString) : env(env), string(jString) {
 }
 
-JStringRef::JStringRef(JNIEnv *env, const TagLib::String string) {
-    this->env = env;
-    this->string = env->NewStringUTF(string.toCString(true));
+JStringRef::JStringRef(JNIEnv *env, const TagLib::String string) : env(env), string(
+        nullptr) {
+    if (string.isEmpty()) {
+        jchar empty = 0;
+        this->string = env->NewString(&empty, 0);
+    } else {
+        uint16_t endianProbe = 1;
+        bool isBigEndian = *reinterpret_cast<const uint8_t*>(&endianProbe) == 0;
+        TagLib::ByteVector utf16 = string.data(
+                isBigEndian ?
+                        TagLib::String::UTF16BE : TagLib::String::UTF16LE);
+        size_t len = utf16.size() / 2;
+        if (len > static_cast<size_t>(std::numeric_limits < jsize > ::max())) {
+            throw std::length_error("String exceeds maximum JNI length");
+        }
+        this->string = env->NewString(
+                reinterpret_cast<const jchar*>(utf16.data()),
+                static_cast<jsize>(len));
+    }
+    if (this->string == nullptr || env->ExceptionCheck()) {
+        throw std::runtime_error("Failed to allocate Java String");
+    }
 }
 
 JStringRef::~JStringRef() {
@@ -32,8 +56,18 @@ JStringRef::~JStringRef() {
 }
 
 TagLib::String JStringRef::copy() {
-    auto chars = env->GetStringUTFChars(string, nullptr);
-    TagLib::String result = chars;
+    if (string == nullptr) {
+        throw std::runtime_error("Cannot copy null Java String");
+    }
+    const char *chars = env->GetStringUTFChars(string, nullptr);
+    if (chars == nullptr || env->ExceptionCheck()) {
+        if (chars != nullptr) {
+            env->ReleaseStringUTFChars(string, chars);
+        }
+        throw std::runtime_error(
+                "Failed to get UTF-8 characters from Java String");
+    }
+    TagLib::String result(chars, TagLib::String::UTF8);
     env->ReleaseStringUTFChars(string, chars);
     return result;
 }

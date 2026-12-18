@@ -65,7 +65,7 @@
         android:layout_marginEnd="@dimen/spacing_mid_medium"
         android:textColor="@color/sel_selectable_text_primary"
         app:layout_constraintBottom_toTopOf="@+id/song_duration"
-        app:layout_constraintEnd_toStartOf="@+id/song_menu"
+        app:layout_constraintEnd_toStartOf="@+id/song_favorite_indicator"
         app:layout_constraintStart_toEndOf="@+id/song_track_cover"
         app:layout_constraintTop_toTopOf="@+id/song_track_cover"
         app:layout_constraintVertical_chainStyle="packed"
@@ -79,10 +79,23 @@
         android:layout_marginEnd="@dimen/spacing_mid_medium"
         android:textColor="?android:attr/textColorSecondary"
         app:layout_constraintBottom_toBottomOf="@+id/song_track_cover"
-        app:layout_constraintEnd_toStartOf="@+id/song_menu"
+        app:layout_constraintEnd_toStartOf="@+id/song_favorite_indicator"
         app:layout_constraintStart_toEndOf="@+id/song_track_cover"
         app:layout_constraintTop_toBottomOf="@+id/song_name"
         tools:text="16:16" />
+
+    <ImageView
+        android:id="@+id/song_favorite_indicator"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:layout_marginEnd="@dimen/spacing_tiny"
+        android:contentDescription="@null"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@+id/song_menu"
+        app:layout_constraintTop_toTopOf="parent"
+        app:srcCompat="@drawable/ic_favorite_24"
+        app:tint="?attr/colorPrimary" />
 
     <org.oxycblt.auxio.ui.RippleFixMaterialButton
         android:id="@+id/song_menu"

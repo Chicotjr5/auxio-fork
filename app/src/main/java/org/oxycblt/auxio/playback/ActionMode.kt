@@ -32,7 +32,9 @@ enum class ActionMode {
     /** Use a repeat mode button for the secondary action. */
     REPEAT,
     /** Use a shuffle mode button for the secondary action. */
-    SHUFFLE;
+    SHUFFLE,
+    /** Use a favorite toggle button for the secondary action. */
+    FAVORITE;
 
     /**
      * The integer representation of this instance.
@@ -45,6 +47,7 @@ enum class ActionMode {
                 NEXT -> IntegerTable.ACTION_MODE_NEXT
                 REPEAT -> IntegerTable.ACTION_MODE_REPEAT
                 SHUFFLE -> IntegerTable.ACTION_MODE_SHUFFLE
+                FAVORITE -> IntegerTable.ACTION_MODE_FAVORITE
             }
 
     companion object {
@@ -60,6 +63,7 @@ enum class ActionMode {
                 IntegerTable.ACTION_MODE_NEXT -> NEXT
                 IntegerTable.ACTION_MODE_REPEAT -> REPEAT
                 IntegerTable.ACTION_MODE_SHUFFLE -> SHUFFLE
+                IntegerTable.ACTION_MODE_FAVORITE -> FAVORITE
                 else -> null
             }
     }

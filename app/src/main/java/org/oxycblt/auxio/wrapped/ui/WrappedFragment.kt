@@ -202,6 +202,13 @@ class WrappedFragment : ViewBindingFragment<FragmentWrappedBinding>(), WrappedAd
                 items += header
                 summary.topGenres.forEach { items += WrappedListItem.GenreRow(it) }
             }
+
+            summary.mostSkippedSong?.let { skipped ->
+                val header = BasicHeader(R.string.lbl_wrapped_most_skipped)
+                items += PlainDivider(header)
+                items += header
+                items += WrappedListItem.MostSkippedRow(skipped)
+            }
         }
 
         if (recentItems.isNotEmpty()) {

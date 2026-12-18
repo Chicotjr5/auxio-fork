@@ -4,12 +4,16 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:padding="@dimen/spacing_large">
 
     <com.google.android.material.card.MaterialCardView
+        android:id="@+id/story_intro_card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
+        android:tag="story_card"
         app:cardBackgroundColor="?attr/colorPrimaryContainer"
         app:cardElevation="0dp"
         app:strokeWidth="0dp">

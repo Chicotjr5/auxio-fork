@@ -21,6 +21,7 @@ package org.oxycblt.auxio.folders
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import org.oxycblt.auxio.IntegerTable
@@ -62,6 +63,22 @@ class FoldersAdapter(private val listener: Listener) :
 
     private var playingSongUid: Music.UID? = null
     private var isPlaying: Boolean = false
+    private var favoriteUids: Set<Music.UID> = emptySet()
+
+    fun setFavorites(uids: Set<Music.UID>) {
+        val oldFavorites = favoriteUids
+        val newFavorites = uids.toSet()
+        if (newFavorites == oldFavorites) return
+        favoriteUids = newFavorites
+        currentList.forEachIndexed { index, item ->
+            if (
+                item is FolderListItem.SongRow &&
+                    ((item.song.uid in oldFavorites) xor (item.song.uid in newFavorites))
+            ) {
+                notifyItemChanged(index)
+            }
+        }
+    }
 
     fun setPlayingSong(song: Song?, playing: Boolean) {
         val newUid = song?.uid
@@ -101,6 +118,7 @@ class FoldersAdapter(private val listener: Listener) :
                     song = item.song,
                     isActive = active,
                     isPlaying = active && isPlaying,
+                    isFavorite = item.song.uid in favoriteUids,
                     listener = listener,
                 )
             }
@@ -156,12 +174,19 @@ class FoldersAdapter(private val listener: Listener) :
     private class FolderSongViewHolder private constructor(private val binding: ItemSongBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(song: Song, isActive: Boolean, isPlaying: Boolean, listener: Listener) {
+        fun bind(
+            song: Song,
+            isActive: Boolean,
+            isPlaying: Boolean,
+            isFavorite: Boolean,
+            listener: Listener,
+        ) {
             binding.songAlbumCover.bind(song)
             binding.songName.text = song.name.resolve(binding.context)
             binding.songInfo.text = song.artists.resolveNames(binding.context)
             binding.root.isSelected = isActive
             binding.songAlbumCover.setPlaying(isPlaying)
+            binding.songFavoriteIndicator.isVisible = isFavorite
             binding.root.setOnClickListener { listener.onSongClick(song) }
             binding.songMenu.setOnClickListener { listener.onSongMenu(song) }
         }

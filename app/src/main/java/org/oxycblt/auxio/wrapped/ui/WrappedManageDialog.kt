@@ -231,12 +231,22 @@ class WrappedManageDialog : ViewBindingMaterialDialogFragment<DialogWrappedManag
                 }
 
             val msg =
-                ctx.getString(
-                    R.string.fmt_wrapped_imported,
-                    result.imported,
-                    result.skippedDuplicates,
-                    result.matchedInLibrary,
-                )
+                if (result.importedFavorites > 0) {
+                    ctx.getString(
+                        R.string.fmt_wrapped_imported_with_favorites,
+                        result.imported,
+                        result.skippedDuplicates,
+                        result.matchedInLibrary,
+                        result.importedFavorites,
+                    )
+                } else {
+                    ctx.getString(
+                        R.string.fmt_wrapped_imported,
+                        result.imported,
+                        result.skippedDuplicates,
+                        result.matchedInLibrary,
+                    )
+                }
             android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_LONG).show()
         }
     }

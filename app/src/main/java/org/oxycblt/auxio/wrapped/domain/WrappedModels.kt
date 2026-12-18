@@ -42,9 +42,11 @@ data class WrappedSummary(
     val firstEventMs: Long?,
     val hasAnyHistoryEver: Boolean,
     val comparison: PeriodComparison? = null,
+    val mostSkippedSong: SkippedSong? = null,
+    val totalSkips: Int = 0,
 ) {
     val isEmptyInRange: Boolean
-        get() = totalListenedMs <= 0L
+        get() = totalListenedMs <= 0L && totalSkips == 0
 
     companion object {
         fun empty(period: WrappedPeriod, resolvedRange: ResolvedDateRange) =
@@ -78,6 +80,11 @@ data class PeriodComparison(
 data class RecentListeningItem(
     val event: ListeningEvent,
     val song: Song?,
+)
+
+data class SkippedSong(
+    val song: Song,
+    val skipCount: Int,
 )
 
 data class RankedSong(

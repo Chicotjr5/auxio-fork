@@ -35,6 +35,7 @@ import org.oxycblt.auxio.list.Divider
 import org.oxycblt.auxio.list.Header
 import org.oxycblt.auxio.list.Item
 import org.oxycblt.auxio.list.SelectableListListener
+import org.oxycblt.auxio.list.adapter.FavoriteIndicator
 import org.oxycblt.auxio.list.adapter.SelectionIndicatorAdapter
 import org.oxycblt.auxio.list.adapter.SimpleDiffCallback
 import org.oxycblt.auxio.music.areNamesTheSame
@@ -211,7 +212,7 @@ class DiscDividerViewHolder private constructor(divider: MaterialDivider) :
  * @author Alexander Capehart (OxygenCobalt)
  */
 private class AlbumSongViewHolder private constructor(private val binding: ItemAlbumSongBinding) :
-    SelectionIndicatorAdapter.ViewHolder(binding.root) {
+    SelectionIndicatorAdapter.ViewHolder(binding.root), FavoriteIndicator {
     /**
      * Bind new data to this instance.
      *
@@ -267,6 +268,10 @@ private class AlbumSongViewHolder private constructor(private val binding: ItemA
 
     override fun updateSelectionIndicator(isSelected: Boolean) {
         binding.root.isActivated = isSelected
+    }
+
+    override fun updateFavoriteIndicator(isFavorite: Boolean) {
+        binding.songFavoriteIndicator.isVisible = isFavorite
     }
 
     companion object {

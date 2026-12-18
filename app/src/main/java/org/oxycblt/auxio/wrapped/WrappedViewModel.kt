@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.oxycblt.auxio.music.MusicRepository
+import org.oxycblt.auxio.smart.FavoritesRepository
 import org.oxycblt.auxio.wrapped.data.HistoryPortability
 import org.oxycblt.auxio.wrapped.data.ImportResult
 import org.oxycblt.auxio.wrapped.data.ListeningHistoryRepository
@@ -58,6 +59,7 @@ constructor(
     private val historyRepository: ListeningHistoryRepository,
     private val musicRepository: MusicRepository,
     private val wrappedSettings: WrappedSettings,
+    private val favoritesRepository: FavoritesRepository,
 ) : ViewModel(), MusicRepository.UpdateListener, WrappedSettings.Listener {
     private val libraryFlow = MutableStateFlow<Library?>(musicRepository.library)
 
@@ -201,7 +203,10 @@ constructor(
 
     suspend fun buildExportJson(): String =
         withContext(Dispatchers.IO) {
-            HistoryPortability.exportJson(historyRepository.getAllEvents())
+            HistoryPortability.exportJson(
+                events = historyRepository.getAllEvents(),
+                favorites = favoritesRepository.favoriteAddedMs.value,
+            )
         }
 
     suspend fun buildExportCsv(): String =
@@ -220,11 +225,18 @@ constructor(
             toInsert.chunked(IMPORT_BATCH_SIZE).forEach { batch ->
                 historyRepository.recordEvents(batch)
             }
+            val importedFavorites =
+                if (parsed.favorites.isNotEmpty()) {
+                    favoritesRepository.importFavorites(parsed.favorites)
+                } else {
+                    0
+                }
             ImportResult(
                 imported = toInsert.size,
                 skippedDuplicates = skippedDupes,
                 skippedInvalid = parsed.skippedInvalid,
                 matchedInLibrary = parsed.matchedInLibrary,
+                importedFavorites = importedFavorites,
             )
         }
     }

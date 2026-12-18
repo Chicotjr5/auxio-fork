@@ -521,6 +521,7 @@
     <string name="lbl_wrapped_top_artists">Top artists</string>
     <string name="lbl_wrapped_top_albums">Top albums</string>
     <string name="lbl_wrapped_top_genres">Top genres</string>
+    <string name="lbl_wrapped_most_skipped">Most skipped</string>
     <string name="lbl_wrapped_habits">Listening habits</string>
     <string name="lbl_wrapped_favorite_hour">Peak hour</string>
     <string name="lbl_wrapped_favorite_day">Top day</string>
@@ -533,8 +534,11 @@
     <string name="lbl_wrapped_story_top_song">Your #1 song</string>
     <string name="lbl_wrapped_story_top_album">Your #1 album</string>
     <string name="lbl_wrapped_story_top_genre">Your #1 genre</string>
+    <string name="lbl_wrapped_story_most_skipped">Most skipped song</string>
     <string name="lbl_wrapped_story_habits_title">Your listening rhythm</string>
     <string name="lbl_wrapped_story_summary_title">Your Wrapped summary</string>
+    <string name="lbl_wrapped_summary_top_song">#1 Song</string>
+    <string name="lbl_wrapped_summary_top_album">#1 Album</string>
     <string name="lbl_wrapped_card_footer">Auxio Wrapped</string>
     <string name="lng_empty_wrapped_new_user">Start listening to music in Auxio and your personalized Wrapped stats will appear here.</string>
     <string name="lng_empty_wrapped_range">No listening activity recorded in this date range.</string>
@@ -546,9 +550,15 @@
     <string name="fmt_wrapped_since">Since %s</string>
     <string name="desc_wrapped_close_stories">Close stories</string>
     <string name="desc_wrapped_share_card">Share Wrapped card</string>
+    <string name="desc_wrapped_autoplay_pause">Pause auto-advance</string>
+    <string name="desc_wrapped_autoplay_play">Resume auto-advance</string>
     <plurals name="fmt_wrapped_plays">
         <item quantity="one">%d play</item>
         <item quantity="other">%d plays</item>
+    </plurals>
+    <plurals name="fmt_wrapped_skips">
+        <item quantity="one">%d skip</item>
+        <item quantity="other">%d skips</item>
     </plurals>
     <plurals name="fmt_wrapped_streak_days">
         <item quantity="one">%d day</item>
@@ -628,5 +638,34 @@
         <item quantity="one">%d folder</item>
         <item quantity="other">%d folders</item>
     </plurals>
+    <string name="fmt_wrapped_imported_with_favorites">Imported %1$d events (%2$d duplicates skipped, %3$d matched in library) and %4$d favorites.</string>
+    <string name="set_action_mode_favorite">Favorite</string>
+    <string name="lbl_smart_recently_played">Recently played</string>
+    <string name="lng_empty_recently_played">Play some music to see your recently played songs.</string>
+    <string name="lbl_smart_forgotten">Forgotten favorites</string>
+    <string name="lng_empty_forgotten">Songs you used to play often that haven\'t been played in 30 days will appear here.</string>
+    <string name="lbl_smart_most_skipped">Most skipped</string>
+    <string name="lng_empty_most_skipped">Songs you skip often will appear here.</string>
+    <string name="lbl_wrapped_skips">Skips</string>
+    <string name="set_wrapped_manage">Wrapped &amp; history</string>
+    <string name="set_wrapped_desc">Export, import, pause, or exclude history</string>
+    <string name="lbl_search_recent">Recent searches</string>
+    <string name="lbl_search_clear_recent">Clear</string>
+    <string name="set_swipe_cover">Swipe cover to skip</string>
+    <string name="set_swipe_cover_desc">Swipe left or right on the cover art in the playback panel to change tracks</string>
+    <string name="lng_play_next_added">Playing next</string>
+    <string name="lbl_equalizer_enable">Enable equalizer</string>
+    <string name="lbl_equalizer_presets">Presets</string>
+    <string name="lbl_equalizer_bass_boost">Bass boost</string>
+    <string name="lbl_equalizer_reset">Reset</string>
+    <string name="err_equalizer_unavailable">Equalizer is not available on this audio session yet.</string>
+    <string name="lbl_edit_tags">Edit tags</string>
+    <string name="lbl_tag_title">Title</string>
+    <string name="lbl_tag_artist">Artist</string>
+    <string name="lbl_tag_album">Album</string>
+    <string name="lbl_tag_genre">Genre</string>
+    <string name="lng_edit_tags_warning">Editing tags on files without a MusicBrainz ID may change their internal ID.</string>
+    <string name="lng_tags_saved">Tags saved. Rescanning library…</string>
+    <string name="err_tags_save_failed">Could not write tags to this file.</string>
     <string name="info_fork_attribution">Independent GPLv3 fork of Auxio (by OxygenCobalt). Not affiliated with or endorsed by the original author.</string>
 </resources>

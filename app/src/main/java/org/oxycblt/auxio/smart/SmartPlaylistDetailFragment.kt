@@ -26,18 +26,22 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
+import androidx.recyclerview.widget.ItemTouchHelper
 import com.google.android.material.transition.MaterialSharedAxis
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.FragmentSmartPlaylistDetailBinding
 import org.oxycblt.auxio.databinding.ItemSongBinding
 import org.oxycblt.auxio.detail.DetailViewModel
 import org.oxycblt.auxio.detail.Show
 import org.oxycblt.auxio.list.ListViewModel
+import org.oxycblt.auxio.list.adapter.FavoriteIndicator
 import org.oxycblt.auxio.list.adapter.SelectionIndicatorAdapter
 import org.oxycblt.auxio.list.adapter.SimpleDiffCallback
 import org.oxycblt.auxio.list.adapter.UpdateInstructions
 import org.oxycblt.auxio.list.menu.Menu
+import org.oxycblt.auxio.list.recycler.SwipeToQueueCallback
 import org.oxycblt.auxio.music.MusicViewModel
 import org.oxycblt.auxio.music.PlaylistDecision
 import org.oxycblt.auxio.music.PlaylistMessage
@@ -63,6 +67,8 @@ class SmartPlaylistDetailFragment : ViewBindingFragment<FragmentSmartPlaylistDet
     private val playbackModel: PlaybackViewModel by activityViewModels()
     private val musicModel: MusicViewModel by activityViewModels()
     private val detailModel: DetailViewModel by activityViewModels()
+    @Inject lateinit var favoritesRepository: FavoritesRepository
+    private var swipeHelper: ItemTouchHelper? = null
     private val listModel: ListViewModel by activityViewModels()
     private val args: SmartPlaylistDetailFragmentArgs by navArgs()
 
@@ -103,6 +109,20 @@ class SmartPlaylistDetailFragment : ViewBindingFragment<FragmentSmartPlaylistDet
         }
         binding.smartPlaylistEmptyMsg.text = getString(smartType.emptyRes)
         binding.smartPlaylistRecycler.adapter = songAdapter
+        swipeHelper =
+            SwipeToQueueCallback.attach(
+                recyclerView = binding.smartPlaylistRecycler,
+                songForPosition = { pos -> songAdapter.currentList.getOrNull(pos) },
+                canSwipe = { true },
+                onPlayNext = { song ->
+                    playbackModel.playNext(song)
+                    context?.showToast(R.string.lng_play_next_added)
+                },
+                onAddToQueue = { song ->
+                    playbackModel.addToQueue(song)
+                    context?.showToast(R.string.lng_queue_added)
+                },
+            )
 
         binding.smartPlaylistPlay.setOnClickListener {
             if (currentSongs.isNotEmpty()) {
@@ -121,6 +141,9 @@ class SmartPlaylistDetailFragment : ViewBindingFragment<FragmentSmartPlaylistDet
         }
 
         collectImmediately(smartModel.smartPlaylists, ::updatePlaylists)
+        collectImmediately(favoritesRepository.favoriteAddedMs) { favs ->
+            songAdapter.setFavorites(favs.keys)
+        }
         collectImmediately(
             playbackModel.song,
             playbackModel.parent,
@@ -136,6 +159,8 @@ class SmartPlaylistDetailFragment : ViewBindingFragment<FragmentSmartPlaylistDet
 
     override fun onDestroyBinding(binding: FragmentSmartPlaylistDetailBinding) {
         super.onDestroyBinding(binding)
+        swipeHelper?.attachToRecyclerView(null)
+        swipeHelper = null
         binding.smartPlaylistRecycler.adapter = null
     }
 
@@ -261,7 +286,7 @@ class SmartPlaylistDetailFragment : ViewBindingFragment<FragmentSmartPlaylistDet
     }
 
     private class SmartSongViewHolder private constructor(private val binding: ItemSongBinding) :
-        SelectionIndicatorAdapter.ViewHolder(binding.root) {
+        SelectionIndicatorAdapter.ViewHolder(binding.root), FavoriteIndicator {
 
         fun bind(song: Song, onClick: (Song) -> Unit, onMenu: (Song) -> Unit) {
             binding.songAlbumCover.bind(song)
@@ -278,6 +303,10 @@ class SmartPlaylistDetailFragment : ViewBindingFragment<FragmentSmartPlaylistDet
 
         override fun updateSelectionIndicator(isSelected: Boolean) {
             binding.root.isActivated = isSelected
+        }
+
+        override fun updateFavoriteIndicator(isFavorite: Boolean) {
+            binding.songFavoriteIndicator.isVisible = isFavorite
         }
 
         companion object {

@@ -20,6 +20,7 @@ package org.oxycblt.auxio.list.recycler
 
 import android.annotation.SuppressLint
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.divider.MaterialDivider
 import org.oxycblt.auxio.IntegerTable
@@ -30,6 +31,7 @@ import org.oxycblt.auxio.databinding.ItemSongBinding
 import org.oxycblt.auxio.list.BasicHeader
 import org.oxycblt.auxio.list.PlainDivider
 import org.oxycblt.auxio.list.SelectableListListener
+import org.oxycblt.auxio.list.adapter.FavoriteIndicator
 import org.oxycblt.auxio.list.adapter.SelectionIndicatorAdapter
 import org.oxycblt.auxio.list.adapter.SimpleDiffCallback
 import org.oxycblt.auxio.music.areNamesTheSame
@@ -50,7 +52,7 @@ import org.oxycblt.musikr.Song
  * @author Alexander Capehart (OxygenCobalt)
  */
 class SongViewHolder private constructor(private val binding: ItemSongBinding) :
-    SelectionIndicatorAdapter.ViewHolder(binding.root) {
+    SelectionIndicatorAdapter.ViewHolder(binding.root), FavoriteIndicator {
     /**
      * Bind new data to this instance.
      *
@@ -71,6 +73,10 @@ class SongViewHolder private constructor(private val binding: ItemSongBinding) :
 
     override fun updateSelectionIndicator(isSelected: Boolean) {
         binding.root.isActivated = isSelected
+    }
+
+    override fun updateFavoriteIndicator(isFavorite: Boolean) {
+        binding.songFavoriteIndicator.isVisible = isFavorite
     }
 
     companion object {

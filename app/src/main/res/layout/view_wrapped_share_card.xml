@@ -5,80 +5,184 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
+    android:gravity="center_horizontal"
     android:orientation="vertical"
     android:padding="40dp">
 
-    <LinearLayout
+    <TextView
+        android:id="@+id/share_card_period"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/share_card_period"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textAppearance="?attr/textAppearanceTitleMediumEmphasized"
-            android:textColor="?attr/colorPrimary"
-            tools:text="14 dic - 17 dic" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/lbl_wrapped_card_footer"
-            android:textAppearance="?attr/textAppearanceTitleMediumEmphasized"
-            android:textColor="?android:attr/textColorSecondary" />
-
-    </LinearLayout>
+        android:gravity="center"
+        android:textAlignment="center"
+        android:textAppearance="?attr/textAppearanceTitleLargeEmphasized"
+        android:textColor="?attr/colorPrimary"
+        tools:text="14 dic - 17 dic" />
 
     <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        app:cardBackgroundColor="?attr/colorPrimaryContainer"
-        app:cardCornerRadius="24dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="28dp"
+        android:layout_weight="1"
+        app:cardBackgroundColor="?attr/colorSecondaryContainer"
+        app:cardCornerRadius="32dp"
         app:cardElevation="0dp"
         app:strokeWidth="0dp">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="28dp">
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="36dp">
 
-            <com.google.android.material.imageview.ShapeableImageView
-                android:id="@+id/share_card_cover"
-                android:layout_width="112dp"
-                android:layout_height="112dp"
-                android:scaleType="centerCrop"
-                app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Large"
-                tools:src="@drawable/ic_wrapped_48" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/lbl_wrapped_story_summary_title"
+                android:textAlignment="center"
+                android:textAppearance="?attr/textAppearanceTitleLargeEmphasized"
+                android:textColor="?attr/colorOnSecondaryContainer" />
+
+            <TextView
+                android:id="@+id/share_card_duration"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:gravity="center"
+                android:textAlignment="center"
+                android:textAppearance="?attr/textAppearanceDisplayMediumEmphasized"
+                android:textColor="?attr/colorPrimary"
+                tools:text="18h 25m" />
+
+            <TextView
+                android:id="@+id/share_card_songs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:textAlignment="center"
+                android:textAppearance="?attr/textAppearanceTitleLarge"
+                android:textColor="?attr/colorOnSecondaryContainer"
+                tools:text="74 canciones" />
+
+            <TextView
+                android:id="@+id/share_card_plays"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                android:textAlignment="center"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textColor="?attr/colorOnSecondaryContainer"
+                tools:text="148 reproducciones" />
+
+            <TextView
+                android:id="@+id/share_card_top_artist"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textAlignment="center"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textColor="?attr/colorOnSecondaryContainer"
+                tools:text="Tu artista #1: Artist A" />
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:id="@+id/share_card_covers_row"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:layout_marginTop="32dp"
+                android:baselineAligned="false"
+                android:gravity="center_horizontal"
+                android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/share_card_duration"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:id="@+id/share_card_song_container"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:textAppearance="?attr/textAppearanceDisplaySmallEmphasized"
-                    android:textColor="?attr/colorOnPrimaryContainer"
-                    tools:text="18h 25m" />
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="12dp">
 
-                <TextView
-                    android:id="@+id/share_card_stats"
-                    android:layout_width="wrap_content"
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/lbl_wrapped_summary_top_song"
+                        android:textAlignment="center"
+                        android:textAppearance="?attr/textAppearanceLabelLarge"
+                        android:textColor="?attr/colorPrimary" />
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/share_card_song_cover"
+                        android:layout_width="180dp"
+                        android:layout_height="180dp"
+                        android:layout_marginTop="10dp"
+                        android:scaleType="centerCrop"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.ExtraLarge"
+                        tools:src="@drawable/ic_wrapped_48" />
+
+                    <TextView
+                        android:id="@+id/share_card_song_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        android:textAlignment="center"
+                        android:textAppearance="?attr/textAppearanceTitleMediumEmphasized"
+                        android:textColor="?attr/colorOnSecondaryContainer"
+                        tools:text="Song Title" />
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/share_card_album_container"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textAppearance="?attr/textAppearanceTitleSmall"
-                    android:textColor="?attr/colorOnPrimaryContainer"
-                    tools:text="148 plays • 74 songs" />
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="12dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/lbl_wrapped_summary_top_album"
+                        android:textAlignment="center"
+                        android:textAppearance="?attr/textAppearanceLabelLarge"
+                        android:textColor="?attr/colorPrimary" />
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/share_card_album_cover"
+                        android:layout_width="180dp"
+                        android:layout_height="180dp"
+                        android:layout_marginTop="10dp"
+                        android:scaleType="centerCrop"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.ExtraLarge"
+                        tools:src="@drawable/ic_wrapped_48" />
+
+                    <TextView
+                        android:id="@+id/share_card_album_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        android:textAlignment="center"
+                        android:textAppearance="?attr/textAppearanceTitleMediumEmphasized"
+                        android:textColor="?attr/colorOnSecondaryContainer"
+                        tools:text="Album Title" />
+
+                </LinearLayout>
 
             </LinearLayout>
 
@@ -86,56 +190,25 @@
 
     </com.google.android.material.card.MaterialCardView>
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="28dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/lbl_wrapped_top_artists"
-            android:textAppearance="?attr/textAppearanceTitleSmallEmphasized"
-            android:textColor="?attr/colorSecondary" />
-
-        <TextView
-            android:id="@+id/share_card_top_artists"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:lineSpacingMultiplier="1.35"
-            android:textAppearance="?attr/textAppearanceTitleMedium"
-            android:textColor="?android:attr/textColorPrimary"
-            tools:text="1. Artist A\n2. Artist B\n3. Artist C" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/lbl_wrapped_top_songs"
-            android:textAppearance="?attr/textAppearanceTitleSmallEmphasized"
-            android:textColor="?attr/colorSecondary" />
-
-        <TextView
-            android:id="@+id/share_card_top_songs"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:lineSpacingMultiplier="1.35"
-            android:textAppearance="?attr/textAppearanceTitleMedium"
-            android:textColor="?android:attr/textColorPrimary"
-            tools:text="1. Song A\n2. Song B\n3. Song C" />
-
-    </LinearLayout>
-
     <TextView
         android:id="@+id/share_card_habits"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:gravity="center"
+        android:textAlignment="center"
         android:textAppearance="?attr/textAppearanceBodyLarge"
         android:textColor="?android:attr/textColorSecondary"
         tools:text="Hora favorita: 21:00 • Mejor racha: 6 días" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:text="@string/lbl_wrapped_card_footer"
+        android:textAlignment="center"
+        android:textAppearance="?attr/textAppearanceTitleMediumEmphasized"
+        android:textColor="?android:attr/textColorSecondary" />
 
 </LinearLayout>

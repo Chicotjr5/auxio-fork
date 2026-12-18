@@ -261,8 +261,10 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
     private fun updateCurrentTab(tabType: HomeTab) {
         val binding = requireBinding()
 
-        binding.homeNormalToolbar.menu.findItem(R.id.action_sort)?.isVisible =
-            tabType != HomeTab.WRAPPED && tabType != HomeTab.FOLDERS
+        binding.homeNormalToolbar.setMenuItemVisible(
+            R.id.action_sort,
+            tabType != HomeTab.WRAPPED && tabType != HomeTab.FOLDERS,
+        )
 
         // Update the scrolling view in AppBarLayout to align with the current tab's
         // scrolling state. This prevents the lift state from being confused as one

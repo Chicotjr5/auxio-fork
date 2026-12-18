@@ -376,6 +376,7 @@
     <string name="lbl_wrapped_top_artists">Top artistas</string>
     <string name="lbl_wrapped_top_albums">Top álbumes</string>
     <string name="lbl_wrapped_top_genres">Top géneros</string>
+    <string name="lbl_wrapped_most_skipped">Más saltada</string>
     <string name="lbl_wrapped_habits">Hábitos de escucha</string>
     <string name="lbl_wrapped_favorite_hour">Hora favorita</string>
     <string name="lbl_wrapped_favorite_day">Día favorito</string>
@@ -388,8 +389,11 @@
     <string name="lbl_wrapped_story_top_song">Tu canción #1</string>
     <string name="lbl_wrapped_story_top_album">Tu álbum #1</string>
     <string name="lbl_wrapped_story_top_genre">Tu género #1</string>
+    <string name="lbl_wrapped_story_most_skipped">Tu canción más saltada</string>
     <string name="lbl_wrapped_story_habits_title">Tu ritmo de escucha</string>
     <string name="lbl_wrapped_story_summary_title">Tu tarjeta Wrapped</string>
+    <string name="lbl_wrapped_summary_top_song">Canción #1</string>
+    <string name="lbl_wrapped_summary_top_album">Álbum #1</string>
     <string name="lbl_wrapped_card_footer">Auxio Wrapped</string>
     <string name="lng_empty_wrapped_new_user">Empieza a escuchar música en Auxio y tus estadísticas personalizadas de Wrapped aparecerán aquí.</string>
     <string name="lng_empty_wrapped_range">No hay reproducciones registradas en este rango de fechas.</string>
@@ -401,10 +405,17 @@
     <string name="fmt_wrapped_since">Desde %s</string>
     <string name="desc_wrapped_close_stories">Cerrar historias</string>
     <string name="desc_wrapped_share_card">Compartir tarjeta Wrapped</string>
+    <string name="desc_wrapped_autoplay_pause">Pausar avance automático</string>
+    <string name="desc_wrapped_autoplay_play">Reanudar avance automático</string>
     <plurals name="fmt_wrapped_plays">
         <item quantity="one">%d reproducción</item>
         <item quantity="many">%d reproducciones</item>
         <item quantity="other">%d reproducciones</item>
+    </plurals>
+    <plurals name="fmt_wrapped_skips">
+        <item quantity="one">%d vez saltada</item>
+        <item quantity="many">%d veces saltada</item>
+        <item quantity="other">%d veces saltada</item>
     </plurals>
     <plurals name="fmt_wrapped_streak_days">
         <item quantity="one">%d día</item>
@@ -485,5 +496,34 @@
         <item quantity="one">%d carpeta</item>
         <item quantity="other">%d carpetas</item>
     </plurals>
+    <string name="fmt_wrapped_imported_with_favorites">Importados %1$d eventos (%2$d duplicados omitidos, %3$d enlazados con tu biblioteca) y %4$d favoritos.</string>
+    <string name="set_action_mode_favorite">Favorito</string>
+    <string name="lbl_smart_recently_played">Escuchadas recientemente</string>
+    <string name="lng_empty_recently_played">Reproduce música para ver tus canciones recientes.</string>
+    <string name="lbl_smart_forgotten">Olvidadas</string>
+    <string name="lng_empty_forgotten">Aquí aparecerán canciones que escuchabas mucho y llevan más de 30 días sin sonar.</string>
+    <string name="lbl_smart_most_skipped">Más saltadas</string>
+    <string name="lng_empty_most_skipped">Aquí aparecerán las canciones que más veces saltas.</string>
+    <string name="lbl_wrapped_skips">Saltos</string>
+    <string name="set_wrapped_manage">Wrapped e historial</string>
+    <string name="set_wrapped_desc">Exportar, importar, pausar o excluir historial</string>
+    <string name="lbl_search_recent">Búsquedas recientes</string>
+    <string name="lbl_search_clear_recent">Limpiar</string>
+    <string name="set_swipe_cover">Deslizar carátula para cambiar</string>
+    <string name="set_swipe_cover_desc">Desliza a izquierda o derecha sobre la portada en el reproductor para cambiar de canción</string>
+    <string name="lng_play_next_added">Se reproducirá a continuación</string>
+    <string name="lbl_equalizer_enable">Activar ecualizador</string>
+    <string name="lbl_equalizer_presets">Preajustes</string>
+    <string name="lbl_equalizer_bass_boost">Refuerzo de graves</string>
+    <string name="lbl_equalizer_reset">Restablecer</string>
+    <string name="err_equalizer_unavailable">El ecualizador aún no está disponible para esta sesión de audio.</string>
+    <string name="lbl_edit_tags">Editar etiquetas</string>
+    <string name="lbl_tag_title">Título</string>
+    <string name="lbl_tag_artist">Artista</string>
+    <string name="lbl_tag_album">Álbum</string>
+    <string name="lbl_tag_genre">Género</string>
+    <string name="lng_edit_tags_warning">Editar etiquetas en archivos sin MusicBrainz ID puede cambiar su identificador interno.</string>
+    <string name="lng_tags_saved">Etiquetas guardadas. Reescaneando biblioteca…</string>
+    <string name="err_tags_save_failed">No se pudieron guardar las etiquetas en este archivo.</string>
     <string name="info_fork_attribution">Fork comunitario independiente de Auxio (de OxygenCobalt) bajo licencia GPLv3. No está afiliado ni respaldado por el autor original.</string>
 </resources>

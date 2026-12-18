@@ -27,6 +27,7 @@ import javax.inject.Inject
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.DialogMenuBinding
 import org.oxycblt.auxio.detail.DetailViewModel
+import org.oxycblt.auxio.detail.EditTagsDialog
 import org.oxycblt.auxio.list.ListViewModel
 import org.oxycblt.auxio.music.MusicViewModel
 import org.oxycblt.auxio.music.resolve
@@ -106,6 +107,12 @@ class SongMenuDialogFragment : MenuDialogFragment<Menu.ForSong>() {
             R.id.action_album_details -> detailModel.showAlbum(menu.song.album)
             R.id.action_share -> requireContext().share(menu.song)
             R.id.action_detail -> detailModel.showSong(menu.song)
+            R.id.action_edit_tags -> {
+                val fm = activity?.supportFragmentManager
+                if (fm != null && !fm.isStateSaved && fm.findFragmentByTag("edit_tags") == null) {
+                    EditTagsDialog.newInstance(menu.song.uid).show(fm, "edit_tags")
+                }
+            }
             else -> error("Unexpected menu item selected $item")
         }
     }

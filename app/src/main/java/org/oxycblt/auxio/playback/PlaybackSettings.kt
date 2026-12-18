@@ -66,6 +66,8 @@ interface PlaybackSettings : Settings<PlaybackSettings.Listener> {
     var playbackSpeed: Float
     /** Playback pitch multiplier (0.5..2.0). */
     var playbackPitch: Float
+    /** Whether swiping the album cover changes songs. */
+    val swipeCover: Boolean
 
     interface Listener {
         /** Called when one of the ReplayGain configurations have changed. */
@@ -82,6 +84,9 @@ interface PlaybackSettings : Settings<PlaybackSettings.Listener> {
 
         /** Called when [playbackSpeed] or [playbackPitch] has changed. */
         fun onPlaybackParametersChanged() {}
+
+        /** Called when [swipeCover] has changed. */
+        fun onSwipeCoverChanged() {}
     }
 }
 
@@ -182,6 +187,9 @@ class PlaybackSettingsImpl @Inject constructor(@ApplicationContext context: Cont
             }
         }
 
+    override val swipeCover: Boolean
+        get() = sharedPreferences.getBoolean(getString(R.string.set_key_swipe_cover), true)
+
     override fun migrate() {
         // MusicMode was converted to PlaySong in 3.2.0
         fun Int.migrateMusicMode() =
@@ -254,6 +262,10 @@ class PlaybackSettingsImpl @Inject constructor(@ApplicationContext context: Cont
             getString(R.string.set_key_playback_pitch) -> {
                 L.d("Dispatching playback parameters change")
                 listener.onPlaybackParametersChanged()
+            }
+            getString(R.string.set_key_swipe_cover) -> {
+                L.d("Dispatching swipe cover change")
+                listener.onSwipeCoverChanged()
             }
         }
     }

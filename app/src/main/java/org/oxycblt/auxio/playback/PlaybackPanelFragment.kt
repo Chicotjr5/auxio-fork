@@ -18,6 +18,10 @@
  
 package org.oxycblt.auxio.playback
 
+import android.animation.Animator
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -27,15 +31,19 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.Toolbar
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.updatePadding
 import androidx.dynamicanimation.animation.SpringForce
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlin.math.abs
@@ -88,6 +96,7 @@ class PlaybackPanelFragment :
     private val queueModel: QueueViewModel by viewModels()
     private var equalizerLauncher: ActivityResultLauncher<Intent>? = null
     private var userAwarePagerCallback: UserAwarePagerCallback? = null
+    private var favoriteAnimator: Animator? = null
 
     @Inject lateinit var sleepTimerManager: SleepTimerManager
     @Inject lateinit var favoritesRepository: FavoritesRepository
@@ -190,6 +199,9 @@ class PlaybackPanelFragment :
         collectImmediately(playbackModel.isPlaying, ::updatePlaying)
         collectImmediately(playbackModel.isShuffled, ::updateShuffled)
         collectImmediately(playbackModel.pagerQueue, ::updatePager)
+        collectImmediately(playbackModel.swipeCover) { enabled ->
+            requireBinding().playbackPager.isUserInputEnabled = enabled
+        }
         collectImmediately(sleepTimerManager.state, ::updateSleepTimerIcon)
         collectImmediately(
             playbackModel.song,
@@ -234,6 +246,8 @@ class PlaybackPanelFragment :
     //    }
 
     override fun onDestroyBinding(binding: FragmentPlaybackPanelBinding) {
+        favoriteAnimator?.cancel()
+        favoriteAnimator = null
         equalizerLauncher = null
         binding.playbackRepeat.clearPendingIcon()
         binding.playbackSong.isSelected = false
@@ -249,6 +263,7 @@ class PlaybackPanelFragment :
             R.id.action_favorite -> {
                 val song = playbackModel.song.value ?: return true
                 val added = favoritesRepository.toggle(song.uid)
+                animateFavoriteButton(added)
                 requireContext()
                     .showToast(
                         if (added) R.string.lng_favorite_added else R.string.lng_favorite_removed,
@@ -283,7 +298,12 @@ class PlaybackPanelFragment :
                         }
                         .launch(equalizerIntent)
                 } catch (e: ActivityNotFoundException) {
-                    requireContext().showToast(R.string.err_no_app)
+                    if (
+                        !childFragmentManager.isStateSaved &&
+                            childFragmentManager.findFragmentByTag("equalizer_dialog") == null
+                    ) {
+                        EqualizerDialog().show(childFragmentManager, "equalizer_dialog")
+                    }
                 }
                 true
             }
@@ -292,45 +312,93 @@ class PlaybackPanelFragment :
     }
 
     private fun updateSleepTimerIcon(state: SleepTimerState) {
-        val menuItem =
-            requireBinding().playbackToolbar.menu.findItem(R.id.action_sleep_timer) ?: return
-        val icon = menuItem.icon ?: return
-        val wrapped = DrawableCompat.wrap(icon.mutate())
-        if (state is SleepTimerState.Inactive) {
-            val defaultTint =
-                requireContext()
-                    .getAttrColorCompat(androidx.appcompat.R.attr.colorControlNormal)
-                    .defaultColor
-            DrawableCompat.setTint(wrapped, defaultTint)
-        } else {
-            val activeTint =
-                requireContext()
-                    .getAttrColorCompat(androidx.appcompat.R.attr.colorPrimary)
-                    .defaultColor
-            DrawableCompat.setTint(wrapped, activeTint)
+        val toolbar = requireBinding().playbackToolbar
+        val tintAttr =
+            if (state is SleepTimerState.Inactive) {
+                androidx.appcompat.R.attr.colorControlNormal
+            } else {
+                androidx.appcompat.R.attr.colorPrimary
+            }
+        val tint = requireContext().getAttrColorCompat(tintAttr)
+
+        toolbar.menu.findItem(R.id.action_sleep_timer)?.let { menuItem ->
+            menuItem.icon?.let { icon ->
+                val wrapped = DrawableCompat.wrap(icon.mutate())
+                DrawableCompat.setTint(wrapped, tint.defaultColor)
+                menuItem.icon = wrapped
+            }
         }
-        menuItem.icon = wrapped
+
+        toolbar.getMenuButton(R.id.action_sleep_timer)?.iconTint = tint
     }
 
     private fun updateFavoriteIcon(song: Song?, favorites: Map<Music.UID, Long>) {
-        val menuItem =
-            requireBinding().playbackToolbar.menu.findItem(R.id.action_favorite) ?: return
-        menuItem.isEnabled = song != null
+        val toolbar = requireBinding().playbackToolbar
         val isFav = song != null && song.uid in favorites
-        menuItem.title =
+        val title =
             getString(if (isFav) R.string.lbl_favorite_remove else R.string.lbl_favorite_add)
         val iconRes = if (isFav) R.drawable.ic_favorite_24 else R.drawable.ic_favorite_border_24
-        val icon = AppCompatResources.getDrawable(requireContext(), iconRes) ?: return
-        val wrapped = DrawableCompat.wrap(icon.mutate())
         val tintAttr =
             if (isFav) {
                 androidx.appcompat.R.attr.colorPrimary
             } else {
                 androidx.appcompat.R.attr.colorControlNormal
             }
-        val tint = requireContext().getAttrColorCompat(tintAttr).defaultColor
-        DrawableCompat.setTint(wrapped, tint)
-        menuItem.icon = wrapped
+        val tint = requireContext().getAttrColorCompat(tintAttr)
+
+        toolbar.menu.findItem(R.id.action_favorite)?.let { menuItem ->
+            menuItem.isEnabled = song != null
+            menuItem.title = title
+            AppCompatResources.getDrawable(requireContext(), iconRes)?.let { icon ->
+                val wrapped = DrawableCompat.wrap(icon.mutate())
+                DrawableCompat.setTint(wrapped, tint.defaultColor)
+                menuItem.icon = wrapped
+            }
+        }
+
+        toolbar.setMenuItemEnabled(R.id.action_favorite, song != null)
+        val button = toolbar.getMenuButton(R.id.action_favorite) ?: return
+        button.setIconResource(iconRes)
+        button.iconTint = tint
+        button.contentDescription = title
+        TooltipCompat.setTooltipText(button, title)
+    }
+
+    private fun animateFavoriteButton(added: Boolean) {
+        val button = binding?.playbackToolbar?.getMenuButton(R.id.action_favorite) ?: return
+        favoriteAnimator?.cancel()
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            button.scaleX = 1f
+            button.scaleY = 1f
+            return
+        }
+
+        val phaseOne =
+            AnimatorSet().apply {
+                val peak = if (added) 1.32f else 0.85f
+                duration = if (added) 130L else 100L
+                interpolator = FastOutSlowInInterpolator()
+                playTogether(
+                    ObjectAnimator.ofFloat(button, View.SCALE_X, button.scaleX, peak),
+                    ObjectAnimator.ofFloat(button, View.SCALE_Y, button.scaleY, peak),
+                )
+            }
+
+        val phaseTwo =
+            AnimatorSet().apply {
+                duration = if (added) 260L else 160L
+                interpolator = if (added) OvershootInterpolator(2.0f) else DecelerateInterpolator()
+                playTogether(
+                    ObjectAnimator.ofFloat(button, View.SCALE_X, 1.0f),
+                    ObjectAnimator.ofFloat(button, View.SCALE_Y, 1.0f),
+                )
+            }
+
+        favoriteAnimator =
+            AnimatorSet().apply {
+                playSequentially(phaseOne, phaseTwo)
+                start()
+            }
     }
 
     private companion object {

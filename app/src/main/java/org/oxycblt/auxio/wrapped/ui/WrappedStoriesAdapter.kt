@@ -39,6 +39,7 @@ import org.oxycblt.auxio.wrapped.domain.RankedAlbum
 import org.oxycblt.auxio.wrapped.domain.RankedArtist
 import org.oxycblt.auxio.wrapped.domain.RankedGenre
 import org.oxycblt.auxio.wrapped.domain.RankedSong
+import org.oxycblt.auxio.wrapped.domain.SkippedSong
 import org.oxycblt.auxio.wrapped.domain.WrappedSummary
 import org.oxycblt.musikr.Song
 
@@ -52,6 +53,8 @@ sealed interface WrappedStorySlide {
     data class TopAlbum(val albums: List<RankedAlbum>) : WrappedStorySlide
 
     data class TopGenre(val genres: List<RankedGenre>) : WrappedStorySlide
+
+    data class MostSkipped(val skipped: SkippedSong) : WrappedStorySlide
 
     data class Habits(val habits: ListeningHabits) : WrappedStorySlide
 
@@ -70,9 +73,11 @@ class WrappedStoriesAdapter(private val listener: Listener) :
 
     private var slides: List<WrappedStorySlide> = emptyList()
 
-    fun submitSlides(newSlides: List<WrappedStorySlide>) {
+    fun submitSlides(newSlides: List<WrappedStorySlide>): Boolean {
+        if (slides == newSlides) return false
         slides = newSlides
         notifyDataSetChanged()
+        return true
     }
 
     override fun getItemCount(): Int = slides.size
@@ -83,7 +88,8 @@ class WrappedStoriesAdapter(private val listener: Listener) :
             is WrappedStorySlide.TopArtist,
             is WrappedStorySlide.TopSong,
             is WrappedStorySlide.TopAlbum,
-            is WrappedStorySlide.TopGenre -> VIEW_TYPE_TOP_ENTITY
+            is WrappedStorySlide.TopGenre,
+            is WrappedStorySlide.MostSkipped -> VIEW_TYPE_TOP_ENTITY
             is WrappedStorySlide.Habits -> VIEW_TYPE_HABITS
             is WrappedStorySlide.Summary -> VIEW_TYPE_SUMMARY
         }
@@ -121,6 +127,8 @@ class WrappedStoriesAdapter(private val listener: Listener) :
                 (holder as TopEntityViewHolder).bindSongs(slide, listener)
             is WrappedStorySlide.TopAlbum -> (holder as TopEntityViewHolder).bindAlbums(slide)
             is WrappedStorySlide.TopGenre -> (holder as TopEntityViewHolder).bindGenres(slide)
+            is WrappedStorySlide.MostSkipped ->
+                (holder as TopEntityViewHolder).bindMostSkipped(slide.skipped, listener)
             is WrappedStorySlide.Habits -> (holder as HabitsViewHolder).bind(slide.habits)
             is WrappedStorySlide.Summary ->
                 (holder as SummaryViewHolder).bind(slide.summary, listener)
@@ -207,6 +215,19 @@ class WrappedStoriesAdapter(private val listener: Listener) :
             )
         }
 
+        fun bindMostSkipped(skipped: SkippedSong, listener: Listener) {
+            val ctx = binding.context
+            val song = skipped.song
+            binding.storyEntityKicker.setText(R.string.lbl_wrapped_story_most_skipped)
+            binding.storyEntityCover.bind(song)
+            binding.storyEntityTitle.text = song.name.resolve(ctx)
+            binding.storyEntitySubtitle.text =
+                ctx.getPlural(R.plurals.fmt_wrapped_skips, skipped.skipCount)
+            binding.storyEntityPlayBtn.isVisible = true
+            binding.storyEntityPlayBtn.setOnClickListener { listener.onPlaySong(song) }
+            populateRunners(emptyList())
+        }
+
         private fun populateRunners(lines: List<String>) {
             val container = binding.storyEntityRunners
             container.removeAllViews()
@@ -244,16 +265,35 @@ class WrappedStoriesAdapter(private val listener: Listener) :
         RecyclerView.ViewHolder(binding.root) {
         fun bind(summary: WrappedSummary, listener: Listener) {
             val ctx = binding.context
-            val duration = WrappedFormatUtil.formatDuration(ctx, summary.totalListenedMs)
-            val plays = ctx.getPlural(R.plurals.fmt_wrapped_plays, summary.totalPlays)
-            binding.storySummaryHeadline.text = ctx.getString(R.string.fmt_two, duration, plays)
+            binding.storySummaryDuration.text =
+                WrappedFormatUtil.formatDuration(ctx, summary.totalListenedMs)
+            binding.storySummarySongs.text =
+                ctx.getPlural(R.plurals.fmt_song_count, summary.uniqueSongsCount)
+            binding.storySummaryPlays.text =
+                ctx.getPlural(R.plurals.fmt_wrapped_plays, summary.totalPlays)
 
-            val topArtist = summary.topArtists.firstOrNull()?.artist?.name?.resolve(ctx) ?: "—"
-            val topSong = summary.topSongs.firstOrNull()?.song?.name?.resolve(ctx) ?: "—"
-            binding.storySummaryTopArtist.text =
-                "${ctx.getString(R.string.lbl_wrapped_story_top_artist)}: $topArtist"
-            binding.storySummaryTopSong.text =
-                "${ctx.getString(R.string.lbl_wrapped_story_top_song)}: $topSong"
+            val topArtist = summary.topArtists.firstOrNull()?.artist?.name?.resolve(ctx)
+            binding.storySummaryTopArtist.isVisible = topArtist != null
+            if (topArtist != null) {
+                binding.storySummaryTopArtist.text =
+                    "${ctx.getString(R.string.lbl_wrapped_story_top_artist)}: $topArtist"
+            }
+
+            val topSong = summary.topSongs.firstOrNull()?.song
+            val topAlbum = summary.topAlbums.firstOrNull()?.album
+            binding.storySummaryCoversRow.isVisible = topSong != null || topAlbum != null
+
+            binding.storySummarySongContainer.isVisible = topSong != null
+            if (topSong != null) {
+                binding.storySummarySongCover.bind(topSong)
+                binding.storySummarySongTitle.text = topSong.name.resolve(ctx)
+            }
+
+            binding.storySummaryAlbumContainer.isVisible = topAlbum != null
+            if (topAlbum != null) {
+                binding.storySummaryAlbumCover.bind(topAlbum)
+                binding.storySummaryAlbumTitle.text = topAlbum.name.resolve(ctx)
+            }
 
             binding.storySummaryShareBtn.setOnClickListener { listener.onShareCard() }
             binding.storySummaryPlaylistBtn.isVisible = summary.topSongs.isNotEmpty()

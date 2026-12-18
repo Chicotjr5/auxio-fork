@@ -45,6 +45,10 @@ interface ListeningHistoryRepository {
 
     fun observeSongStats(songUid: Music.UID): Flow<SongPlayStats?>
 
+    fun observeAllSkipCounts(): Flow<List<SongSkipCount>>
+
+    fun observeSongSkipCount(songUid: Music.UID): Flow<Int>
+
     suspend fun getDeduplicationKeys(): List<EventDedupKey>
 }
 
@@ -129,6 +133,20 @@ class ListeningHistoryRepositoryImpl @Inject constructor(private val dao: Listen
             L.e("Unable to observe play stats for $songUid")
             L.e(e.stackTraceToString())
             emit(null)
+        }
+
+    override fun observeAllSkipCounts(): Flow<List<SongSkipCount>> =
+        dao.observeAllSkipCounts().catch { e ->
+            L.e("Unable to observe song skip counts")
+            L.e(e.stackTraceToString())
+            emit(emptyList())
+        }
+
+    override fun observeSongSkipCount(songUid: Music.UID): Flow<Int> =
+        dao.observeSongSkipCount(songUid).catch { e ->
+            L.e("Unable to observe skip count for $songUid")
+            L.e(e.stackTraceToString())
+            emit(0)
         }
 
     override suspend fun getDeduplicationKeys(): List<EventDedupKey> =

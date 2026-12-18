@@ -38,5 +38,21 @@ internal object TagLibJNI {
         return tag
     }
 
+    fun writeTags(
+        filePath: String,
+        title: String?,
+        artist: String?,
+        album: String?,
+        genre: String?,
+    ): Boolean = writeTagsNative(filePath, title, artist, album, genre)
+
     private external fun openNative(inputStream: NativeInputStream): MetadataResult
+
+    private external fun writeTagsNative(
+        filePath: String,
+        title: String?,
+        artist: String?,
+        album: String?,
+        genre: String?,
+    ): Boolean
 }

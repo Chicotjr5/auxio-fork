@@ -24,8 +24,10 @@ import android.view.ViewGroup
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
+import androidx.recyclerview.widget.ItemTouchHelper
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Calendar
+import javax.inject.Inject
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.FragmentHomeListBinding
 import org.oxycblt.auxio.home.HomeViewModel
@@ -35,12 +37,15 @@ import org.oxycblt.auxio.list.SelectableListListener
 import org.oxycblt.auxio.list.adapter.SelectionIndicatorAdapter
 import org.oxycblt.auxio.list.recycler.FastScrollRecyclerView
 import org.oxycblt.auxio.list.recycler.SongViewHolder
+import org.oxycblt.auxio.list.recycler.SwipeToQueueCallback
 import org.oxycblt.auxio.list.sort.Sort
 import org.oxycblt.auxio.music.IndexingState
 import org.oxycblt.auxio.music.MusicViewModel
 import org.oxycblt.auxio.playback.PlaybackViewModel
 import org.oxycblt.auxio.playback.formatDurationMsPopup
+import org.oxycblt.auxio.smart.FavoritesRepository
 import org.oxycblt.auxio.util.collectImmediately
+import org.oxycblt.auxio.util.showToast
 import org.oxycblt.musikr.Music
 import org.oxycblt.musikr.MusicParent
 import org.oxycblt.musikr.Song
@@ -59,7 +64,9 @@ class SongListFragment :
     override val listModel: ListViewModel by activityViewModels()
     override val musicModel: MusicViewModel by activityViewModels()
     override val playbackModel: PlaybackViewModel by activityViewModels()
+    @Inject lateinit var favoritesRepository: FavoritesRepository
     private val songAdapter = SongAdapter(this)
+    private var swipeHelper: ItemTouchHelper? = null
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentHomeListBinding.inflate(inflater)
@@ -73,6 +80,20 @@ class SongListFragment :
             popupProvider = this@SongListFragment
             listener = this@SongListFragment
         }
+        swipeHelper =
+            SwipeToQueueCallback.attach(
+                recyclerView = binding.homeRecycler,
+                songForPosition = { pos -> songAdapter.currentList.getOrNull(pos) },
+                canSwipe = { listModel.selected.value.isEmpty() },
+                onPlayNext = { song ->
+                    playbackModel.playNext(song)
+                    context?.showToast(R.string.lng_play_next_added)
+                },
+                onAddToQueue = { song ->
+                    playbackModel.addToQueue(song)
+                    context?.showToast(R.string.lng_queue_added)
+                },
+            )
 
         binding.homeNoMusicPlaceholder.apply {
             setImageResource(R.drawable.ic_song_48)
@@ -85,6 +106,9 @@ class SongListFragment :
         collectImmediately(homeModel.songList, ::updateSongs)
         collectImmediately(homeModel.empty, musicModel.indexingState, ::updateNoMusicIndicator)
         collectImmediately(listModel.selected, ::updateSelection)
+        collectImmediately(favoritesRepository.favoriteAddedMs) { favs ->
+            songAdapter.setFavorites(favs.keys)
+        }
         collectImmediately(
             playbackModel.song,
             playbackModel.parent,
@@ -95,6 +119,8 @@ class SongListFragment :
 
     override fun onDestroyBinding(binding: FragmentHomeListBinding) {
         super.onDestroyBinding(binding)
+        swipeHelper?.attachToRecyclerView(null)
+        swipeHelper = null
         binding.homeRecycler.apply {
             adapter = null
             popupProvider = null
