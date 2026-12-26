@@ -51,6 +51,7 @@ class HomeViewModel
 constructor(
     private val listSettings: ListSettings,
     private val playbackSettings: PlaybackSettings,
+    private val homeSettings: HomeSettings,
     homeGeneratorFactory: HomeGenerator.Factory,
 ) : ViewModel(), HomeGenerator.Invalidator {
     /** A list of [Song]s, sorted by the preferred [Sort], to be shown in the home view. */
@@ -136,6 +137,11 @@ constructor(
     private val _currentTabType = MutableStateFlow(currentTabTypes[0])
     /** The [HomeTab] of the currently shown [Tab]. */
     val currentTabType: StateFlow<HomeTab> = _currentTabType
+
+    private val _gridColumns =
+        MutableStateFlow(HomeTab.entries.associateWith { homeSettings.getGridColumns(it) })
+    /** Per-tab grid column count (`0` for original layout, or `2..4` columns). */
+    val gridColumns: StateFlow<Map<HomeTab, Int>> = _gridColumns
 
     /**
      * A marker to re-create all library tabs, usually initiated by a settings change. When this
@@ -260,6 +266,12 @@ constructor(
     fun setFastScrolling(isFastScrolling: Boolean) {
         L.d("Updating fast scrolling state: $isFastScrolling")
         _isFastScrolling.value = isFastScrolling
+    }
+
+    fun setGridColumns(tab: HomeTab, columns: Int) {
+        val normalized = if (columns in 2..4) columns else 0
+        homeSettings.setGridColumns(tab, normalized)
+        _gridColumns.value = _gridColumns.value.toMutableMap().apply { put(tab, normalized) }
     }
 
     fun startChooseMusicLocations() {

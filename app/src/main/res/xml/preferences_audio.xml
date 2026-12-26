@@ -6,19 +6,16 @@
 
         <SwitchPreferenceCompat
             app:key="@string/set_key_headset_autoplay"
-            app:summary="@string/set_headset_autoplay_desc"
             app:title="@string/set_headset_autoplay" />
 
         <SwitchPreferenceCompat
             app:defaultValue="true"
             app:key="@string/set_key_rewind_prev"
-            app:summary="@string/set_rewind_prev_desc"
             app:title="@string/set_rewind_prev" />
 
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:key="@string/set_key_repeat_pause"
-            app:summary="@string/set_repeat_pause_desc"
             app:title="@string/set_repeat_pause" />
 
         <SwitchPreferenceCompat
@@ -30,7 +27,6 @@
         <SwitchPreferenceCompat
             app:defaultValue="false"
             app:key="@string/set_key_skip_silence"
-            app:summary="@string/set_skip_silence_desc"
             app:title="@string/set_skip_silence" />
 
     </PreferenceCategory>

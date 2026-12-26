@@ -24,15 +24,18 @@ import android.view.ViewGroup
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
+import androidx.recyclerview.widget.GridLayoutManager
 import dagger.hilt.android.AndroidEntryPoint
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.FragmentHomeListBinding
 import org.oxycblt.auxio.detail.DetailViewModel
 import org.oxycblt.auxio.home.HomeViewModel
+import org.oxycblt.auxio.home.tabs.HomeTab
 import org.oxycblt.auxio.list.ListFragment
 import org.oxycblt.auxio.list.ListViewModel
 import org.oxycblt.auxio.list.SelectableListListener
 import org.oxycblt.auxio.list.adapter.SelectionIndicatorAdapter
+import org.oxycblt.auxio.list.recycler.ArtistGridViewHolder
 import org.oxycblt.auxio.list.recycler.ArtistViewHolder
 import org.oxycblt.auxio.list.recycler.FastScrollRecyclerView
 import org.oxycblt.auxio.list.sort.Sort
@@ -63,6 +66,7 @@ class ArtistListFragment :
     override val musicModel: MusicViewModel by activityViewModels()
     override val playbackModel: PlaybackViewModel by activityViewModels()
     private val artistAdapter = ArtistAdapter(this)
+    private var baseSpanCount = 1
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentHomeListBinding.inflate(inflater)
@@ -72,6 +76,7 @@ class ArtistListFragment :
 
         binding.homeRecycler.apply {
             id = R.id.home_artist_recycler
+            baseSpanCount = (layoutManager as? GridLayoutManager)?.spanCount ?: 1
             adapter = artistAdapter
             popupProvider = this@ArtistListFragment
             listener = this@ArtistListFragment
@@ -86,6 +91,7 @@ class ArtistListFragment :
         binding.homeNoMusicAction.setOnClickListener { homeModel.startChooseMusicLocations() }
 
         collectImmediately(homeModel.artistList, ::updateArtists)
+        collectImmediately(homeModel.gridColumns, ::updateGridMode)
         collectImmediately(homeModel.empty, musicModel.indexingState, ::updateNoMusicIndicator)
         collectImmediately(listModel.selected, ::updateSelection)
         collectImmediately(
@@ -146,6 +152,26 @@ class ArtistListFragment :
         artistAdapter.update(artists, homeModel.artistInstructions.consume())
     }
 
+    private fun updateGridMode(gridColumns: Map<HomeTab, Int>) {
+        val cols = gridColumns[HomeTab.ARTISTS] ?: 0
+        val isGrid = cols >= 2
+        val targetSpan = if (isGrid) cols else baseSpanCount
+        val binding = requireBinding()
+        val lm = binding.homeRecycler.layoutManager as? GridLayoutManager
+        val viewTypeChanged = artistAdapter.isGridMode != isGrid
+        val spanChanged = lm != null && lm.spanCount != targetSpan
+        if (!viewTypeChanged && !spanChanged) return
+        artistAdapter.isGridMode = isGrid
+        lm?.spanCount = targetSpan
+        if (viewTypeChanged) {
+            binding.homeRecycler.recycledViewPool.clear()
+            artistAdapter.notifyDataSetChanged()
+        } else {
+            binding.homeRecycler.requestLayout()
+            artistAdapter.notifyItemRangeChanged(0, artistAdapter.itemCount)
+        }
+    }
+
     private fun updateNoMusicIndicator(empty: Boolean, indexingState: IndexingState?) {
         val binding = requireBinding()
         binding.homeRecycler.isInvisible = empty
@@ -171,13 +197,30 @@ class ArtistListFragment :
      * @param listener An [SelectableListListener] to bind interactions to.
      */
     private class ArtistAdapter(private val listener: SelectableListListener<Artist>) :
-        SelectionIndicatorAdapter<Artist, ArtistViewHolder>(ArtistViewHolder.DIFF_CALLBACK) {
+        SelectionIndicatorAdapter<Artist, SelectionIndicatorAdapter.ViewHolder>(
+            ArtistViewHolder.DIFF_CALLBACK,
+        ) {
+        var isGridMode: Boolean = false
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            ArtistViewHolder.from(parent)
+        override fun getItemViewType(position: Int): Int =
+            if (isGridMode) ArtistGridViewHolder.VIEW_TYPE else ArtistViewHolder.VIEW_TYPE
 
-        override fun onBindViewHolder(holder: ArtistViewHolder, position: Int) {
-            holder.bind(getItem(position), listener)
+        override fun onCreateViewHolder(
+            parent: ViewGroup,
+            viewType: Int,
+        ): SelectionIndicatorAdapter.ViewHolder =
+            if (viewType == ArtistGridViewHolder.VIEW_TYPE) {
+                ArtistGridViewHolder.from(parent)
+            } else {
+                ArtistViewHolder.from(parent)
+            }
+
+        override fun onBindViewHolder(holder: SelectionIndicatorAdapter.ViewHolder, position: Int) {
+            val artist = getItem(position)
+            when (holder) {
+                is ArtistGridViewHolder -> holder.bind(artist, listener)
+                is ArtistViewHolder -> holder.bind(artist, listener)
+            }
         }
     }
 }

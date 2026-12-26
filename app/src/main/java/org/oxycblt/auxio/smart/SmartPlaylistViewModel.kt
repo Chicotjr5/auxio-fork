@@ -65,6 +65,25 @@ constructor(
                 initialValue = emptyList(),
             )
 
+    val rediscoverItems: StateFlow<List<RediscoverItem>> =
+        combine(libraryFlow, historyRepository.observeAllSongStats()) { library, stats ->
+                if (library == null) {
+                    emptyList()
+                } else {
+                    RediscoverCalculator.compute(
+                        playlists = library.playlists,
+                        songs = library.songs,
+                        statsByUid = stats.associateBy { it.songUid },
+                    )
+                }
+            }
+            .flowOn(Dispatchers.Default)
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000L),
+                initialValue = emptyList(),
+            )
+
     init {
         musicRepository.addUpdateListener(this)
     }

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/ui_item_bg"
+    android:padding="@dimen/spacing_tiny">
+
+    <org.oxycblt.auxio.image.CoverView
+        android:id="@+id/grid_cover"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintDimensionRatio="1:1"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.Large" />
+
+    <ImageView
+        android:id="@+id/grid_favorite_indicator"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_margin="@dimen/spacing_small"
+        android:background="@drawable/ui_badge_bg_circle"
+        android:contentDescription="@null"
+        android:padding="3dp"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="@id/grid_cover"
+        app:layout_constraintTop_toTopOf="@id/grid_cover"
+        app:srcCompat="@drawable/ic_favorite_24"
+        app:tint="?attr/colorPrimary" />
+
+    <TextView
+        android:id="@+id/grid_name"
+        style="@style/Widget.Auxio.TextView.Base"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_tiny"
+        android:layout_marginTop="@dimen/spacing_small"
+        android:layout_marginEnd="@dimen/spacing_tiny"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="?attr/textAppearanceTitleSmall"
+        android:textColor="@color/sel_selectable_text_primary"
+        app:layout_constraintEnd_toStartOf="@+id/grid_menu"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/grid_cover"
+        tools:text="Title" />
+
+    <TextView
+        android:id="@+id/grid_info"
+        style="@style/Widget.Auxio.TextView.Base"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_tiny"
+        android:layout_marginEnd="@dimen/spacing_tiny"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?android:attr/textColorSecondary"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@+id/grid_menu"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/grid_name"
+        tools:text="Subtitle" />
+
+    <org.oxycblt.auxio.ui.RippleFixMaterialButton
+        android:id="@+id/grid_menu"
+        style="@style/Widget.Auxio.Button.Icon.Small"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/lbl_more"
+        android:insetLeft="0dp"
+        android:insetTop="0dp"
+        android:insetRight="0dp"
+        android:insetBottom="0dp"
+        android:minWidth="28dp"
+        android:minHeight="28dp"
+        android:padding="2dp"
+        app:icon="@drawable/ic_more_24"
+        app:iconSize="18dp"
+        app:layout_constraintBottom_toBottomOf="@+id/grid_info"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/grid_name" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

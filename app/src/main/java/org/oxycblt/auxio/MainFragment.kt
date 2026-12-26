@@ -25,6 +25,7 @@ import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
@@ -66,6 +67,7 @@ import org.oxycblt.auxio.util.context
 import org.oxycblt.auxio.util.coordinatorLayoutBehavior
 import org.oxycblt.auxio.util.getAttrColorCompat
 import org.oxycblt.auxio.util.getDimen
+import org.oxycblt.auxio.util.isNight
 import org.oxycblt.auxio.util.lazyReflectedMethod
 import org.oxycblt.auxio.util.navigateSafe
 import org.oxycblt.auxio.util.unlikelyToBeNull
@@ -99,6 +101,10 @@ class MainFragment :
     private var lastCornerSize = Float.NaN
     private var maxScaleXDistance = 0f
     private var sheetRising: Boolean? = null
+    private var useBlackOledPlayback = false
+    private var collapsedSheetColor = 0
+    private var expandedSheetColor = 0
+    private var lastSheetFillColor = Int.MIN_VALUE
     @Inject lateinit var uiSettings: UISettings
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -141,6 +147,15 @@ class MainFragment :
 
         // --- UI SETUP ---
         val context = requireActivity()
+
+        useBlackOledPlayback = context.isNight && uiSettings.useBlackTheme
+        if (useBlackOledPlayback) {
+            collapsedSheetColor =
+                context.getAttrColorCompat(MR.attr.colorSurfaceContainerLow).defaultColor
+            expandedSheetColor = context.getAttrColorCompat(MR.attr.colorSurface).defaultColor
+            binding.mainSheetScrim.setBackgroundColor(expandedSheetColor)
+        }
+        lastSheetFillColor = Int.MIN_VALUE
 
         binding.root.setOnApplyWindowInsetsListener { _, insets ->
             lastInsets = insets
@@ -266,6 +281,7 @@ class MainFragment :
         navigationListener = null
         binding.homeNewPlaylistFab.setChangeListener(null)
         binding.homeNewPlaylistFab.setOnActionSelectedListener(null)
+        lastSheetFillColor = Int.MIN_VALUE
     }
 
     override fun onPreDraw(): Boolean {
@@ -283,6 +299,14 @@ class MainFragment :
             binding.queueSheet.coordinatorLayoutBehavior as QueueBottomSheetBehavior?
 
         val playbackRatio = max(playbackSheetBehavior.calculateSlideOffset(), 0f)
+        if (useBlackOledPlayback) {
+            val blendedColor =
+                ColorUtils.blendARGB(collapsedSheetColor, expandedSheetColor, playbackRatio)
+            if (blendedColor != lastSheetFillColor) {
+                playbackSheetBehavior.setBackgroundFillColor(blendedColor)
+                lastSheetFillColor = blendedColor
+            }
+        }
         // Stupid hack to prevent you from sliding the sheet up without closing the speed
         // dial. Filtering out ACTION_MOVE events will cause back gestures to close the
         // speed dial, which is super finicky behavior.

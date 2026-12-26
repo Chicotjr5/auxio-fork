@@ -228,7 +228,7 @@
     <string name="set_root_title">Settings</string>
 
     <string name="set_ui">Look and feel</string>
-    <string name="set_ui_desc">Change the theme and colors of the app</string>
+    <string name="set_ui_desc">Theme and colors</string>
     <string name="set_theme">Theme</string>
     <string name="set_theme_auto">Automatic</string>
     <string name="set_theme_day">Light</string>
@@ -240,10 +240,10 @@
     <string name="set_round_mode_desc">Enable rounded corners on additional UI elements (requires album covers to be rounded)</string>
 
     <string name="set_personalize">Personalize</string>
-    <string name="set_personalize_desc">Customize UI controls and behavior</string>
+    <string name="set_personalize_desc">Controls and tabs</string>
     <string name="set_display">Display</string>
     <string name="set_lib_tabs">Library tabs</string>
-    <string name="set_lib_tabs_desc">Change visibility and order of library tabs</string>
+    <string name="set_lib_tabs_desc">Visibility and order</string>
     <!-- Skip to next (song) -->
     <string name="set_bar_action">Custom playback bar action</string>
     <string name="set_action_mode_next">Skip to next</string>
@@ -258,15 +258,15 @@
     <string name="set_play_song_from_genre">Play from genre</string>
     <string name="set_play_song_by_itself">Play song by itself</string>
     <string name="set_keep_shuffle">Remember shuffle</string>
-    <string name="set_keep_shuffle_desc">Keep shuffle on when playing a new song</string>
+    <string name="set_keep_shuffle_desc">When playing a new song</string>
     <string name="set_task_exit">Always exit on close</string>
-    <string name="set_task_exit_desc">Stop playback when removed from recents, even if playing</string>
+    <string name="set_task_exit_desc">Stop playback when swiped away</string>
 
     <string name="set_content">Content</string>
-    <string name="set_content_desc">Control how music and images are loaded</string>
+    <string name="set_content_desc">Music and covers</string>
     <string name="set_music">Music</string>
     <string name="set_observing">Automatic reloading</string>
-    <string name="set_observing_desc">Reload the music library whenever it changes (requires persistent notification)</string>
+    <string name="set_observing_desc">Reload on changes (notification)</string>
     <string name="set_saf_multithread">Multithread File Exploration</string>
     <string name="set_saf_multithread_desc">Can be faster, but may behave worse with some devices or 3rd-party app folders</string>
     <string name="set_exclude_non_music">Exclude non-music</string>
@@ -274,7 +274,7 @@
     <string name="set_with_hidden">Include hidden files</string>
     <string name="set_with_hidden_desc">Include audio files that are hidden (ex. .cache)</string>
     <string name="set_separators">Multi-value separators</string>
-    <string name="set_separators_desc">Configure characters that denote multiple tag values</string>
+    <string name="set_separators_desc">Multi-value tag characters</string>
     <string name="set_separators_comma">Comma (,)</string>
     <string name="set_separators_semicolon">Semicolon (;)</string>
     <string name="set_separators_slash">Slash (/)</string>
@@ -282,9 +282,9 @@
     <string name="set_separators_and">Ampersand (&amp;)</string>
     <string name="set_separators_warning">Warning: Using this setting may result in some tags being incorrectly interpreted as having multiple values. You can resolve this by prefixing unwanted separator characters with a backslash (\\).</string>
     <string name="set_intelligent_sorting">Intelligent sorting</string>
-    <string name="set_intelligent_sorting_desc">Correctly sort names that begin with numbers or words like \"the\" (works best with english-language music)</string>
+    <string name="set_intelligent_sorting_desc">Ignore leading articles &amp; numbers</string>
     <string name="set_hide_collaborators">Hide collaborators</string>
-    <string name="set_hide_collaborators_desc">Only show artists that are directly credited on an album (works best on well-tagged libraries)</string>
+    <string name="set_hide_collaborators_desc">Album artists only</string>
     <string name="set_images">Images</string>
     <string name="set_cover_mode">Album covers</string>
     <string name="set_cover_mode_off">Off</string>
@@ -296,7 +296,7 @@
     <string name="set_square_covers_desc">Crop all album covers to a 1:1 aspect ratio</string>
 
     <string name="set_audio">Audio</string>
-    <string name="set_audio_desc">Configure sound and playback behavior</string>
+    <string name="set_audio_desc">Playback and ReplayGain</string>
     <string name="set_playback">Playback</string>
     <string name="set_headset_autoplay">Headset autoplay</string>
     <string name="set_headset_autoplay_desc">Always start playing when a headset is connected (may not work on all devices)</string>
@@ -305,7 +305,7 @@
     <string name="set_repeat_pause">Pause on repeat</string>
     <string name="set_repeat_pause_desc">Pause when a song repeats</string>
     <string name="set_remember_pause">Remember pause</string>
-    <string name="set_remember_pause_desc">Remain playing/paused when skipping or editing queue</string>
+    <string name="set_remember_pause_desc">Keep state when skipping</string>
     <string name="set_replay_gain">Volume normalization</string>
     <string name="set_replay_gain_mode">ReplayGain strategy</string>
     <string name="set_replay_gain_mode_off">Off</string>
@@ -313,7 +313,7 @@
     <string name="set_replay_gain_mode_album">Prefer album</string>
     <string name="set_replay_gain_mode_dynamic">Prefer album if one is playing</string>
     <string name="set_pre_amp">ReplayGain pre-amp</string>
-    <string name="set_pre_amp_desc">The pre-amp is applied to the existing adjustment during playback</string>
+    <string name="set_pre_amp_desc">Additional gain adjustment</string>
     <string name="set_pre_amp_with">Adjustment with tags</string>
     <string name="set_pre_amp_without">Adjustment without tags</string>
     <string name="set_pre_amp_warning">Warning: Changing the pre-amp to a high positive value may result in peaking on some audio tracks.</string>
@@ -338,10 +338,10 @@
     <string name="set_excluded_locations">Excluded folders</string>
     <string name="set_excluded_locations_desc">Manage folders to exclude from music loading</string>
     <string name="set_reindex">Refresh music</string>
-    <string name="set_reindex_desc">Reload the music library, using cached tags when possible</string>
+    <string name="set_reindex_desc">Fast reload (cached tags)</string>
     <!-- Different from "Reload music" -->
     <string name="set_rescan">Rescan music</string>
-    <string name="set_rescan_desc">Clear the tag cache and fully reload the music library (slower, but more complete)</string>
+    <string name="set_rescan_desc">Full reload (clear cache)</string>
 
     <!-- Error Namespace | Error Labels -->
     <string name="err_index_failed">Music loading failed</string>
@@ -648,7 +648,7 @@
     <string name="lng_empty_most_skipped">Songs you skip often will appear here.</string>
     <string name="lbl_wrapped_skips">Skips</string>
     <string name="set_wrapped_manage">Wrapped &amp; history</string>
-    <string name="set_wrapped_desc">Export, import, pause, or exclude history</string>
+    <string name="set_wrapped_desc">Export, pause, or exclude</string>
     <string name="lbl_search_recent">Recent searches</string>
     <string name="lbl_search_clear_recent">Clear</string>
     <string name="set_swipe_cover">Swipe cover to skip</string>
@@ -668,4 +668,22 @@
     <string name="lng_tags_saved">Tags saved. Rescanning library…</string>
     <string name="err_tags_save_failed">Could not write tags to this file.</string>
     <string name="info_fork_attribution">Independent GPLv3 fork of Auxio (by OxygenCobalt). Not affiliated with or endorsed by the original author.</string>
+    <string name="lbl_view_grid">Grid view</string>
+    <string name="lbl_view_list">List view</string>
+    <string name="lbl_view_mode">Layout</string>
+    <string name="lbl_view_original">Original</string>
+    <string name="lbl_view_grid_2">Grid (2 columns)</string>
+    <string name="lbl_view_grid_3">Grid (3 columns)</string>
+    <string name="lbl_view_grid_4">Grid (4 columns)</string>
+    <string name="lbl_audio_effects">Audio &amp; effects</string>
+    <string name="lbl_system_equalizer">System equalizer</string>
+    <string name="lbl_rediscover">Not played in a while</string>
+    <string name="lbl_never_played_badge">Not played yet</string>
+    <string name="fmt_days_ago">%d d ago</string>
+    <string name="fmt_weeks_ago">%d wk ago</string>
+    <string name="fmt_months_ago">%d mo ago</string>
+    <string name="fmt_smart_playlists_header">Smart playlists (%d)</string>
+    <string name="lbl_fork_author">Fork Author</string>
+    <string name="lbl_fork_author_name">Chicotjr5</string>
+    <string name="lbl_fork_author_email">marchm3@proton.me</string>
 </resources>

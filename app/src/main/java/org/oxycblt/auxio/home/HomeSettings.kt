@@ -40,12 +40,23 @@ interface HomeSettings : Settings<HomeSettings.Listener> {
     /** Whether to hide artists considered "collaborators" from the home UI. */
     val shouldHideCollaborators: Boolean
 
+    /**
+     * Grid column count for [tab]: `0` for original layout, or `2`, `3`, `4` for grid columns.
+     */
+    fun getGridColumns(tab: HomeTab): Int
+
+    /** Persist the grid column count for [tab] (`0` for original, or `2..4`). */
+    fun setGridColumns(tab: HomeTab, columns: Int)
+
     interface Listener {
         /** Called when the [homeTabs] configuration changes. */
         fun onTabsChanged() {}
 
         /** Called when the [shouldHideCollaborators] configuration changes. */
         fun onHideCollaboratorsChanged() {}
+
+        /** Called when the grid mode configuration changes for [tab]. */
+        fun onGridModeChanged(tab: HomeTab) {}
     }
 }
 
@@ -68,6 +79,28 @@ class HomeSettingsImpl @Inject constructor(@ApplicationContext context: Context)
 
     override val shouldHideCollaborators: Boolean
         get() = sharedPreferences.getBoolean(getString(R.string.set_key_hide_collaborators), false)
+
+    override fun getGridColumns(tab: HomeTab): Int {
+        val colsKey = gridColumnsKey(tab)
+        if (sharedPreferences.contains(colsKey)) {
+            val saved = sharedPreferences.getInt(colsKey, 0)
+            return if (saved in 2..4) saved else 0
+        }
+        return if (sharedPreferences.getBoolean(legacyGridModeKey(tab), false)) 2 else 0
+    }
+
+    override fun setGridColumns(tab: HomeTab, columns: Int) {
+        val normalized = if (columns in 2..4) columns else 0
+        sharedPreferences.edit {
+            putInt(gridColumnsKey(tab), normalized)
+            apply()
+        }
+    }
+
+    private fun gridColumnsKey(tab: HomeTab): String = "$GRID_COLS_KEY_PREFIX${tab.name.lowercase()}"
+
+    private fun legacyGridModeKey(tab: HomeTab): String =
+        "$LEGACY_GRID_MODE_KEY_PREFIX${tab.name.lowercase()}"
 
     override fun migrate() {
         val v1Key = getString(R.string.set_key_home_tabs)
@@ -140,10 +173,20 @@ class HomeSettingsImpl @Inject constructor(@ApplicationContext context: Context)
                 L.d("Dispatching collaborator setting change")
                 listener.onHideCollaboratorsChanged()
             }
+            else -> {
+                if (key.startsWith(GRID_COLS_KEY_PREFIX)) {
+                    val tabName = key.removePrefix(GRID_COLS_KEY_PREFIX).uppercase()
+                    val tab = HomeTab.entries.firstOrNull { it.name == tabName } ?: return
+                    L.d("Dispatching grid mode setting change for $tab")
+                    listener.onGridModeChanged(tab)
+                }
+            }
         }
     }
 
     companion object {
         const val OLD_KEY_LIB_TABS = "auxio_lib_tabs"
+        const val GRID_COLS_KEY_PREFIX = "auxio_grid_cols_"
+        const val LEGACY_GRID_MODE_KEY_PREFIX = "auxio_grid_mode_"
     }
 }

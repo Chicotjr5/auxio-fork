@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.divider.MaterialDivider
 import org.oxycblt.auxio.IntegerTable
 import org.oxycblt.auxio.R
+import org.oxycblt.auxio.databinding.ItemGridCardBinding
 import org.oxycblt.auxio.databinding.ItemHeaderBinding
 import org.oxycblt.auxio.databinding.ItemParentBinding
 import org.oxycblt.auxio.databinding.ItemSongBinding
@@ -408,5 +409,171 @@ class DividerViewHolder private constructor(divider: MaterialDivider) :
                 override fun areContentsTheSame(oldItem: PlainDivider, newItem: PlainDivider) =
                     oldItem.anchor == newItem.anchor
             }
+    }
+}
+
+/** A grid card [RecyclerView.ViewHolder] that displays a [Song]. */
+class SongGridViewHolder private constructor(private val binding: ItemGridCardBinding) :
+    SelectionIndicatorAdapter.ViewHolder(binding.root), FavoriteIndicator {
+    fun bind(song: Song, listener: SelectableListListener<Song>) {
+        listener.bind(song, this, menuButton = binding.gridMenu)
+        binding.gridCover.bind(song)
+        binding.gridName.text = song.name.resolve(binding.context)
+        binding.gridInfo.text = song.artists.resolveNames(binding.context)
+    }
+
+    override fun updatePlayingIndicator(isActive: Boolean, isPlaying: Boolean) {
+        binding.root.isSelected = isActive
+        binding.gridCover.setPlaying(isPlaying)
+    }
+
+    override fun updateSelectionIndicator(isSelected: Boolean) {
+        binding.root.isActivated = isSelected
+    }
+
+    override fun updateFavoriteIndicator(isFavorite: Boolean) {
+        binding.gridFavoriteIndicator.isVisible = isFavorite
+    }
+
+    companion object {
+        const val VIEW_TYPE = IntegerTable.VIEW_TYPE_SONG_GRID
+
+        fun from(parent: ViewGroup) =
+            SongGridViewHolder(ItemGridCardBinding.inflate(parent.context.inflater, parent, false))
+    }
+}
+
+/** A grid card [RecyclerView.ViewHolder] that displays an [Album]. */
+class AlbumGridViewHolder private constructor(private val binding: ItemGridCardBinding) :
+    SelectionIndicatorAdapter.ViewHolder(binding.root) {
+    fun bind(album: Album, listener: SelectableListListener<Album>) {
+        listener.bind(album, this, menuButton = binding.gridMenu)
+        binding.gridCover.bind(album)
+        binding.gridName.text = album.name.resolve(binding.context)
+        binding.gridInfo.text = album.artists.resolveNames(binding.context)
+    }
+
+    override fun updatePlayingIndicator(isActive: Boolean, isPlaying: Boolean) {
+        binding.root.isSelected = isActive
+        binding.gridCover.setPlaying(isPlaying)
+    }
+
+    override fun updateSelectionIndicator(isSelected: Boolean) {
+        binding.root.isActivated = isSelected
+    }
+
+    companion object {
+        const val VIEW_TYPE = IntegerTable.VIEW_TYPE_ALBUM_GRID
+
+        fun from(parent: ViewGroup) =
+            AlbumGridViewHolder(ItemGridCardBinding.inflate(parent.context.inflater, parent, false))
+    }
+}
+
+/** A grid card [RecyclerView.ViewHolder] that displays an [Artist]. */
+class ArtistGridViewHolder private constructor(private val binding: ItemGridCardBinding) :
+    SelectionIndicatorAdapter.ViewHolder(binding.root) {
+    fun bind(artist: Artist, listener: SelectableListListener<Artist>) {
+        listener.bind(artist, this, menuButton = binding.gridMenu)
+        binding.gridCover.bind(artist)
+        binding.gridName.text = artist.name.resolve(binding.context)
+        binding.gridInfo.text =
+            binding.context.getString(
+                R.string.fmt_two,
+                if (artist.explicitAlbums.isNotEmpty()) {
+                    binding.context.getPlural(R.plurals.fmt_album_count, artist.explicitAlbums.size)
+                } else {
+                    binding.context.getString(R.string.def_album_count)
+                },
+                if (artist.songs.isNotEmpty()) {
+                    binding.context.getPlural(R.plurals.fmt_song_count, artist.songs.size)
+                } else {
+                    binding.context.getString(R.string.def_song_count)
+                },
+            )
+    }
+
+    override fun updatePlayingIndicator(isActive: Boolean, isPlaying: Boolean) {
+        binding.root.isSelected = isActive
+        binding.gridCover.setPlaying(isPlaying)
+    }
+
+    override fun updateSelectionIndicator(isSelected: Boolean) {
+        binding.root.isActivated = isSelected
+    }
+
+    companion object {
+        const val VIEW_TYPE = IntegerTable.VIEW_TYPE_ARTIST_GRID
+
+        fun from(parent: ViewGroup) =
+            ArtistGridViewHolder(
+                ItemGridCardBinding.inflate(parent.context.inflater, parent, false),
+            )
+    }
+}
+
+/** A grid card [RecyclerView.ViewHolder] that displays a [Genre]. */
+class GenreGridViewHolder private constructor(private val binding: ItemGridCardBinding) :
+    SelectionIndicatorAdapter.ViewHolder(binding.root) {
+    fun bind(genre: Genre, listener: SelectableListListener<Genre>) {
+        listener.bind(genre, this, menuButton = binding.gridMenu)
+        binding.gridCover.bind(genre)
+        binding.gridName.text = genre.name.resolve(binding.context)
+        binding.gridInfo.text =
+            binding.context.getString(
+                R.string.fmt_two,
+                binding.context.getPlural(R.plurals.fmt_artist_count, genre.artists.size),
+                binding.context.getPlural(R.plurals.fmt_song_count, genre.songs.size),
+            )
+    }
+
+    override fun updatePlayingIndicator(isActive: Boolean, isPlaying: Boolean) {
+        binding.root.isSelected = isActive
+        binding.gridCover.setPlaying(isPlaying)
+    }
+
+    override fun updateSelectionIndicator(isSelected: Boolean) {
+        binding.root.isActivated = isSelected
+    }
+
+    companion object {
+        const val VIEW_TYPE = IntegerTable.VIEW_TYPE_GENRE_GRID
+
+        fun from(parent: ViewGroup) =
+            GenreGridViewHolder(ItemGridCardBinding.inflate(parent.context.inflater, parent, false))
+    }
+}
+
+/** A grid card [RecyclerView.ViewHolder] that displays a [Playlist]. */
+class PlaylistGridViewHolder private constructor(private val binding: ItemGridCardBinding) :
+    SelectionIndicatorAdapter.ViewHolder(binding.root) {
+    fun bind(playlist: Playlist, listener: SelectableListListener<Playlist>) {
+        listener.bind(playlist, this, menuButton = binding.gridMenu)
+        binding.gridCover.bind(playlist)
+        binding.gridName.text = playlist.name.resolve(binding.context)
+        binding.gridInfo.text =
+            if (playlist.songs.isNotEmpty()) {
+                binding.context.getPlural(R.plurals.fmt_song_count, playlist.songs.size)
+            } else {
+                binding.context.getString(R.string.def_song_count)
+            }
+    }
+
+    override fun updatePlayingIndicator(isActive: Boolean, isPlaying: Boolean) {
+        binding.root.isSelected = isActive
+        binding.gridCover.setPlaying(isPlaying)
+    }
+
+    override fun updateSelectionIndicator(isSelected: Boolean) {
+        binding.root.isActivated = isSelected
+    }
+
+    companion object {
+        const val VIEW_TYPE = IntegerTable.VIEW_TYPE_PLAYLIST_GRID
+
+        fun from(parent: ViewGroup) =
+            PlaylistGridViewHolder(
+                ItemGridCardBinding.inflate(parent.context.inflater, parent, false),
+            )
     }
 }

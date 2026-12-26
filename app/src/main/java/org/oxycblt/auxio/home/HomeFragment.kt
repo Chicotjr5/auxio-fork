@@ -24,6 +24,7 @@ import android.view.LayoutInflater
 import android.view.MenuItem
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.MenuCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
@@ -35,6 +36,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayoutMediator
 import com.google.android.material.transition.MaterialSharedAxis
 import dagger.hilt.android.AndroidEntryPoint
@@ -169,6 +171,7 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
         collect(homeModel.recreateTabs.flow, ::handleRecreate)
         collect(homeModel.chooseMusicLocations.flow, ::handleChooseFolders)
         collectImmediately(homeModel.currentTabType, ::updateCurrentTab)
+        collectImmediately(homeModel.currentTabType, homeModel.gridColumns, ::updateViewModeAction)
         collect(detailModel.toShow.flow, ::handleShow)
         collect(listModel.menu.flow, ::handleMenu)
         collectImmediately(listModel.selected, ::updateSelection)
@@ -204,6 +207,15 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
             R.id.action_about -> {
                 L.d("Navigating to about")
                 homeModel.showAbout()
+                true
+            }
+
+            // Handle view mode selector
+            R.id.action_view_mode -> {
+                val tab = homeModel.currentTabType.value
+                if (tab != HomeTab.WRAPPED && tab != HomeTab.FOLDERS) {
+                    showViewModeDialog(tab)
+                }
                 true
             }
 
@@ -261,9 +273,11 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
     private fun updateCurrentTab(tabType: HomeTab) {
         val binding = requireBinding()
 
+        val supportsLibraryActions = tabType != HomeTab.WRAPPED && tabType != HomeTab.FOLDERS
+        binding.homeNormalToolbar.setMenuItemVisible(R.id.action_sort, supportsLibraryActions)
         binding.homeNormalToolbar.setMenuItemVisible(
-            R.id.action_sort,
-            tabType != HomeTab.WRAPPED && tabType != HomeTab.FOLDERS,
+            R.id.action_view_mode,
+            supportsLibraryActions,
         )
 
         // Update the scrolling view in AppBarLayout to align with the current tab's
@@ -279,6 +293,47 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
                 HomeTab.WRAPPED -> R.id.home_wrapped_recycler
                 HomeTab.FOLDERS -> R.id.home_folders_recycler
             }
+    }
+
+    private fun showViewModeDialog(tab: HomeTab) {
+        val options = intArrayOf(0, 2, 3, 4)
+        val labels =
+            arrayOf(
+                getString(R.string.lbl_view_original),
+                getString(R.string.lbl_view_grid_2),
+                getString(R.string.lbl_view_grid_3),
+                getString(R.string.lbl_view_grid_4),
+            )
+        val currentCols = homeModel.gridColumns.value[tab] ?: 0
+        val checkedIndex = options.indexOf(currentCols).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.lbl_view_mode)
+            .setSingleChoiceItems(labels, checkedIndex) { dialog, which ->
+                homeModel.setGridColumns(tab, options[which])
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.lbl_cancel, null)
+            .show()
+    }
+
+    private fun updateViewModeAction(tabType: HomeTab, gridColumns: Map<HomeTab, Int>) {
+        val toolbar = requireBinding().homeNormalToolbar
+        val supportsViewMode = tabType != HomeTab.WRAPPED && tabType != HomeTab.FOLDERS
+        toolbar.setMenuItemVisible(R.id.action_view_mode, supportsViewMode)
+        if (!supportsViewMode) return
+
+        val cols = gridColumns[tabType] ?: 0
+        val iconRes = if (cols >= 2) R.drawable.ic_grid_view_24 else R.drawable.ic_view_list_24
+        val title = getString(R.string.lbl_view_mode)
+        toolbar.menu.findItem(R.id.action_view_mode)?.apply {
+            setIcon(iconRes)
+            this.title = title
+        }
+        toolbar.getMenuButton(R.id.action_view_mode)?.apply {
+            setIconResource(iconRes)
+            contentDescription = title
+            TooltipCompat.setTooltipText(this, title)
+        }
     }
 
     private fun handleRecreate(recreate: Unit?) {

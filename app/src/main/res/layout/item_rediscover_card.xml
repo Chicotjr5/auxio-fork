@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="148dp"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="@dimen/spacing_tiny"
+    android:background="@drawable/ui_item_bg"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:padding="@dimen/spacing_tiny">
+
+    <FrameLayout
+        android:layout_width="140dp"
+        android:layout_height="140dp">
+
+        <org.oxycblt.auxio.image.CoverView
+            android:id="@+id/rediscover_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:shapeAppearance="@style/ShapeAppearance.Material3.Corner.Large" />
+
+        <org.oxycblt.auxio.ui.RippleFixMaterialButton
+            android:id="@+id/rediscover_play"
+            style="@style/Widget.Auxio.Button.Icon.Small.Secondary"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="@dimen/spacing_tiny"
+            android:contentDescription="@string/lbl_play"
+            app:icon="@drawable/ic_play_24"
+            app:iconSize="20dp" />
+
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/rediscover_title"
+        style="@style/Widget.Auxio.TextView.Base"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_small"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:paddingHorizontal="@dimen/spacing_tiny"
+        android:textAppearance="?attr/textAppearanceTitleSmall"
+        android:textColor="?android:attr/textColorPrimary"
+        tools:text="Road Trip" />
+
+    <TextView
+        android:id="@+id/rediscover_subtitle"
+        style="@style/Widget.Auxio.TextView.Base"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:paddingHorizontal="@dimen/spacing_tiny"
+        android:paddingBottom="@dimen/spacing_tiny"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorPrimary"
+        tools:text="3 wk ago" />
+
+</LinearLayout>

@@ -46,7 +46,6 @@
         <SwitchPreferenceCompat
             app:defaultValue="true"
             app:key="@string/set_key_swipe_cover"
-            app:summary="@string/set_swipe_cover_desc"
             app:title="@string/set_swipe_cover" />
 
         <SwitchPreferenceCompat

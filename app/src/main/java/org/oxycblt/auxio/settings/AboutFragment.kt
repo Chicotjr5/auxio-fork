@@ -74,6 +74,12 @@ class AboutFragment : ViewBindingFragment<FragmentAboutBinding>() {
         binding.aboutLicenses.setOnClickListener { requireContext().openInBrowser(LINK_LICENSES) }
         binding.aboutProfile.setOnClickListener { requireContext().openInBrowser(LINK_PROFILE) }
         binding.aboutDonate.setOnClickListener { requireContext().openInBrowser(LINK_DONATE) }
+        binding.aboutForkProfile.setOnClickListener {
+            requireContext().openInBrowser(LINK_FORK_PROFILE)
+        }
+        binding.aboutForkEmail.setOnClickListener {
+            requireContext().sendEmail(EMAIL_FORK_AUTHOR)
+        }
         binding.aboutFeedbackGithub.setOnClickListener {
             requireContext().openInBrowser(LINK_NEW_ISSUE)
         }
@@ -129,6 +135,8 @@ class AboutFragment : ViewBindingFragment<FragmentAboutBinding>() {
         const val LINK_LICENSES = "$LINK_WIKI/Licenses"
         const val LINK_NEW_ISSUE = "$LINK_SOURCE/issues/new"
         const val LINK_PROFILE = "https://github.com/OxygenCobalt"
+        const val LINK_FORK_PROFILE = "https://github.com/Chicotjr5"
+        const val EMAIL_FORK_AUTHOR = "marchm3@proton.me"
         const val LINK_BKKELLYH = "https://github.com/bkkellyh"
         const val LINK_GRUNTSTUMPER = "https://github.com/gruntstumper"
         const val LINK_DONATE = "https://github.com/sponsors/OxygenCobalt"

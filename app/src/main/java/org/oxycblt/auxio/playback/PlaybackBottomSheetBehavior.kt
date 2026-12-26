@@ -19,11 +19,13 @@
 package org.oxycblt.auxio.playback
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.drawable.LayerDrawable
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
+import androidx.annotation.ColorInt
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import com.google.android.material.R as MR
 import com.google.android.material.shape.MaterialShapeDrawable
@@ -44,6 +46,13 @@ import org.oxycblt.auxio.util.systemBarInsetsCompat
 class PlaybackBottomSheetBehavior<V : View>(context: Context, attributeSet: AttributeSet?) :
     BaseBottomSheetBehavior<V>(context, attributeSet) {
     lateinit var sheetBackgroundDrawable: MaterialShapeDrawable
+    private var backingBackgroundDrawable: MaterialShapeDrawable? = null
+
+    fun setBackgroundFillColor(@ColorInt color: Int) {
+        val colorStateList = ColorStateList.valueOf(color)
+        sheetBackgroundDrawable.fillColor = colorStateList
+        backingBackgroundDrawable?.fillColor = colorStateList
+    }
 
     fun makeBackgroundDrawable(context: Context) {
         sheetBackgroundDrawable =
@@ -83,9 +92,9 @@ class PlaybackBottomSheetBehavior<V : View>(context: Context, attributeSet: Attr
             arrayOf(
                 // Add another colored background so that there is always an obscuring
                 // element even as the actual "background" element is faded out.
-                MaterialShapeDrawable(sheetBackgroundDrawable.shapeAppearanceModel).apply {
-                    fillColor = sheetBackgroundDrawable.fillColor
-                },
+                MaterialShapeDrawable(sheetBackgroundDrawable.shapeAppearanceModel)
+                    .apply { fillColor = sheetBackgroundDrawable.fillColor }
+                    .also { backingBackgroundDrawable = it },
                 sheetBackgroundDrawable,
             ),
         )

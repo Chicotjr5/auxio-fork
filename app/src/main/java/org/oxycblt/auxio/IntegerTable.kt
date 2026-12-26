@@ -81,6 +81,20 @@ object IntegerTable {
     const val VIEW_TYPE_SMART_SONG = 0xA01A
     /** WrappedMostSkippedViewHolder */
     const val VIEW_TYPE_WRAPPED_MOST_SKIPPED = 0xA01B
+    /** SongGridViewHolder */
+    const val VIEW_TYPE_SONG_GRID = 0xA01C
+    /** AlbumGridViewHolder */
+    const val VIEW_TYPE_ALBUM_GRID = 0xA01D
+    /** ArtistGridViewHolder */
+    const val VIEW_TYPE_ARTIST_GRID = 0xA01E
+    /** GenreGridViewHolder */
+    const val VIEW_TYPE_GENRE_GRID = 0xA01F
+    /** PlaylistGridViewHolder */
+    const val VIEW_TYPE_PLAYLIST_GRID = 0xA020
+    /** RediscoverCarouselAdapter section */
+    const val VIEW_TYPE_REDISCOVER_SECTION = 0xA021
+    /** CollapsibleHeaderViewHolder */
+    const val VIEW_TYPE_COLLAPSIBLE_HEADER = 0xA022
     /** "Music playback" notification code */
     const val PLAYBACK_NOTIFICATION_CODE = 0xA0A0
     /** "Music loading" notification code */

@@ -12,13 +12,8 @@
         android:title="@string/lbl_sleep_timer"
         app:showAsAction="ifRoom" />
     <item
-        android:id="@+id/action_playback_speed"
-        android:icon="@drawable/ic_speed_24"
-        android:title="@string/lbl_playback_speed"
-        app:showAsAction="ifRoom" />
-    <item
-        android:id="@+id/action_open_equalizer"
-        android:icon="@drawable/ic_config_24"
-        android:title="@string/lbl_equalizer"
+        android:id="@+id/action_audio_effects"
+        android:icon="@drawable/ic_tune_24"
+        android:title="@string/lbl_audio_effects"
         app:showAsAction="ifRoom" />
 </menu>

@@ -46,7 +46,7 @@
     <string name="set_black_mode_desc">Usar un tema completamente negro</string>
     <string name="set_display">Pantalla</string>
     <string name="set_lib_tabs">Pestañas de la biblioteca</string>
-    <string name="set_lib_tabs_desc">Cambiar visibilidad y orden de las pestañas de la biblioteca</string>
+    <string name="set_lib_tabs_desc">Visibilidad y orden</string>
     <string name="set_round_mode">Modo redondeado</string>
     <string name="set_round_mode_desc">Habilitar las esquinas redondeadas en los elementos adicionales de la interfaz del usuario (requiere que las portadas de los álbumes estén redondeadas)</string>
     <string name="set_audio">Sonido</string>
@@ -57,14 +57,14 @@
     <string name="set_personalize">Personalizar</string>
     <string name="set_play_in_list_with">Cuando se está reproduciendo de la biblioteca</string>
     <string name="set_keep_shuffle">Recordar mezcla</string>
-    <string name="set_keep_shuffle_desc">Mantener mezcla activada cuando se reproduce una nueva canción</string>
+    <string name="set_keep_shuffle_desc">Al elegir otra canción</string>
     <string name="set_rewind_prev">Rebobinar antes de saltar al anterior</string>
     <string name="set_rewind_prev_desc">Rebobinar antes de saltar a la canción anterior</string>
     <string name="set_repeat_pause">Pausar al repetir</string>
     <string name="set_repeat_pause_desc">Pausar cuando se repite una canción</string>
     <string name="set_content">Contenido</string>
     <string name="set_reindex">Actualizar música</string>
-    <string name="set_reindex_desc">Recargar la biblioteca musical, utilizando las etiquetas en caché cuando sea posible</string>
+    <string name="set_reindex_desc">Recarga rápida (con caché)</string>
     <string name="err_index_failed">Falló la carga de música</string>
     <string name="err_no_app">No se encontró ninguna aplicación que pueda manejar esta tarea</string>
     <string name="err_bad_location">No se admite esta carpeta</string>
@@ -139,7 +139,7 @@
     <string name="lbl_indexer">Música cargando</string>
     <string name="lbl_song_count">Número de canciones</string>
     <string name="set_observing">Recarga automática</string>
-    <string name="set_observing_desc">Recargar la biblioteca musical cada vez que cambie (requiere una notificación persistente)</string>
+    <string name="set_observing_desc">Al detectar cambios (notificación)</string>
     <string name="lng_indexing">Cargando la fonoteca…</string>
     <string name="lbl_indexing">Cargando música</string>
     <string name="lbl_observing">Monitorizando la fonoteca</string>
@@ -168,7 +168,7 @@
     <string name="lbl_remix_group">Remezclas</string>
     <string name="set_headset_autoplay_desc">Siempre empezar la reproducción cuando se conecten auriculares (puede no funcionar en todos los dispositivos)</string>
     <string name="set_pre_amp">Pre-amp ReplayGain</string>
-    <string name="set_pre_amp_desc">El pre-amp se aplica al ajuste existente durante la reproducción</string>
+    <string name="set_pre_amp_desc">Ganancia adicional</string>
     <string name="set_pre_amp_with">Ajuste con etiquetas</string>
     <string name="fmt_db_pos">+%.1f dB</string>
     <string name="fmt_sample_rate">%d Hz</string>
@@ -190,7 +190,7 @@
     <string name="lbl_genre">Género</string>
     <string name="set_separators">Separadores de varios valores</string>
     <string name="set_exclude_non_music">Excluye los archivos que no sean música</string>
-    <string name="set_separators_desc">Configurar caracteres que denotan múltiples valores de la etiqueta</string>
+    <string name="set_separators_desc">Caracteres de etiquetas múltiples</string>
     <string name="set_separators_comma">Coma (,)</string>
     <string name="set_separators_semicolon">Punto y coma (;)</string>
     <string name="set_separators_slash">Barra oblicua (/)</string>
@@ -211,14 +211,14 @@
     <string name="set_cover_mode_balanced">Equilibrado</string>
     <string name="set_bar_action">Acción personalizada de la barra de reproducción</string>
     <string name="set_action_mode_next">Saltar al siguiente</string>
-    <string name="set_hide_collaborators_desc">Mostrar solo artistas que estén acreditados directamente en un álbum (funciona mejor en bibliotecas bien etiquetadas)</string>
+    <string name="set_hide_collaborators_desc">Solo artistas principales</string>
     <string name="set_hide_collaborators">Ocultar colaboradores</string>
     <plurals name="fmt_artist_count">
         <item quantity="one">%d artista</item>
         <item quantity="many">%d artistas</item>
         <item quantity="other">%d artistas</item>
     </plurals>
-    <string name="set_rescan_desc">Borrar la caché de las etiquetas y recargar completamente la biblioteca musical (más lento, pero más completo)</string>
+    <string name="set_rescan_desc">Recarga completa (sin caché)</string>
     <string name="set_rescan">Volver a escanear la música</string>
     <string name="fmt_selected">%d seleccionados</string>
     <string name="set_play_song_from_genre">Reproducir desde el género</string>
@@ -227,20 +227,20 @@
     <string name="lbl_reset">Restablecer</string>
     <string name="set_behavior">Comportamiento</string>
     <string name="set_replay_gain">Normalización del volumen</string>
-    <string name="set_content_desc">Controla cómo se cargan la música y las imágenes</string>
+    <string name="set_content_desc">Música y portadas</string>
     <string name="set_music">Música</string>
     <string name="set_images">Imágenes</string>
-    <string name="set_audio_desc">Configurar el comportamiento del sonido y la reproducción</string>
+    <string name="set_audio_desc">Reproducción y ReplayGain</string>
     <string name="set_playback">Reproducción</string>
-    <string name="set_ui_desc">Cambiar el tema y los colores de la aplicación</string>
-    <string name="set_personalize_desc">Personalizar los controles y el comportamiento de la interfaz de usuario</string>
+    <string name="set_ui_desc">Tema y colores</string>
+    <string name="set_personalize_desc">Controles y pestañas</string>
     <string name="set_library">Biblioteca</string>
     <string name="lbl_sort_dsc">Descendente</string>
     <string name="lbl_playlists">Listas de reproducción</string>
     <string name="desc_playlist_image">Imagen de la lista de reproducción para %s</string>
     <string name="lbl_playlist">Lista de reproducción</string>
     <string name="set_intelligent_sorting">Ignorar artículos al ordenar</string>
-    <string name="set_intelligent_sorting_desc">Ordenar correctamente los sustantivos que comienzan con números o palabras como \"the\" (funciona mejor con música en inglés)</string>
+    <string name="set_intelligent_sorting_desc">Ej. «The», «A» y números</string>
     <string name="lbl_new_playlist">Nueva lista de reproducción</string>
     <string name="fmt_def_playlist">Lista de reproducción %d</string>
     <string name="lbl_playlist_add">Añadir a la lista de reproducción</string>
@@ -296,7 +296,7 @@
     <string name="lbl_author">Autor</string>
     <string name="lng_supporters_promo">¡Haz una donación al proyecto para que tu nombre aparezca aquí!</string>
     <string name="set_remember_pause">Recordar la pausa</string>
-    <string name="set_remember_pause_desc">Permanecer en reproducción/pausa al saltar o editar la cola</string>
+    <string name="set_remember_pause_desc">Mantener estado al cambiar de pista</string>
     <string name="set_replay_gain_mode_off">Apagar</string>
     <string name="lbl_start_playback">Iniciar reproducción</string>
     <string name="lng_tasker_start">Inicia Auxio utilizando el estado previamente guardado. Si no hay ningún estado guardado, todas las canciones se reproducirán aleatoriamente. La reproducción comenzará inmediatamente. \n \nADVERTENCIA: Ten cuidado al controlar este servicio, si lo cierras y luego intentas usarlo de nuevo, probablemente se bloqueará la aplicación.</string>
@@ -353,7 +353,7 @@
     <string name="err_share_too_large">Demasiado grande para compartir</string>
     <string name="err_share_failed">Incapaz de compartir esto</string>
     <string name="set_task_exit">Salir siempre al cerrar</string>
-    <string name="set_task_exit_desc">Detiene la reproducción cuando se elimina de los recientes, incluso si reproduce</string>
+    <string name="set_task_exit_desc">Detener al cerrar desde recientes</string>
 
     <!-- Wrapped -->
     <string name="lbl_wrapped">Wrapped</string>
@@ -506,7 +506,7 @@
     <string name="lng_empty_most_skipped">Aquí aparecerán las canciones que más veces saltas.</string>
     <string name="lbl_wrapped_skips">Saltos</string>
     <string name="set_wrapped_manage">Wrapped e historial</string>
-    <string name="set_wrapped_desc">Exportar, importar, pausar o excluir historial</string>
+    <string name="set_wrapped_desc">Exportar, pausar o excluir</string>
     <string name="lbl_search_recent">Búsquedas recientes</string>
     <string name="lbl_search_clear_recent">Limpiar</string>
     <string name="set_swipe_cover">Deslizar carátula para cambiar</string>
@@ -526,4 +526,22 @@
     <string name="lng_tags_saved">Etiquetas guardadas. Reescaneando biblioteca…</string>
     <string name="err_tags_save_failed">No se pudieron guardar las etiquetas en este archivo.</string>
     <string name="info_fork_attribution">Fork comunitario independiente de Auxio (de OxygenCobalt) bajo licencia GPLv3. No está afiliado ni respaldado por el autor original.</string>
+    <string name="lbl_view_grid">Vista en cuadrícula</string>
+    <string name="lbl_view_list">Vista en lista</string>
+    <string name="lbl_view_mode">Vista</string>
+    <string name="lbl_view_original">Original</string>
+    <string name="lbl_view_grid_2">Cuadrícula (2)</string>
+    <string name="lbl_view_grid_3">Cuadrícula (3)</string>
+    <string name="lbl_view_grid_4">Cuadrícula (4)</string>
+    <string name="lbl_audio_effects">Audio y efectos</string>
+    <string name="lbl_system_equalizer">Ecualizador del sistema</string>
+    <string name="lbl_rediscover">Sin escuchar hace tiempo</string>
+    <string name="lbl_never_played_badge">Sin reproducir</string>
+    <string name="fmt_days_ago">Hace %d d</string>
+    <string name="fmt_weeks_ago">Hace %d sem.</string>
+    <string name="fmt_months_ago">Hace %d meses</string>
+    <string name="fmt_smart_playlists_header">Listas inteligentes (%d)</string>
+    <string name="lbl_fork_author">Autor Fork</string>
+    <string name="lbl_fork_author_name">Chicotjr5</string>
+    <string name="lbl_fork_author_email">marchm3@proton.me</string>
 </resources>
