@@ -604,6 +604,7 @@ class MainFragment :
                 is Outer.Settings -> MainFragmentDirections.preferences()
                 is Outer.About -> MainFragmentDirections.about()
                 is Outer.WrappedStories -> MainFragmentDirections.wrappedStories()
+                is Outer.MediaSplitter -> MainFragmentDirections.mediaSplitter(outer.songUid)
                 null -> return
             }
         findNavController().navigateSafe(directions)

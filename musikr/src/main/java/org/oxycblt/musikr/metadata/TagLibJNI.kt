@@ -22,6 +22,8 @@ import java.io.FileInputStream
 import org.oxycblt.musikr.fs.File
 
 internal object TagLibJNI {
+    private const val MAX_COVER_BYTES = 10 * 1024 * 1024
+
     init {
         System.loadLibrary("tagJNI")
     }
@@ -46,6 +48,30 @@ internal object TagLibJNI {
         genre: String?,
     ): Boolean = writeTagsNative(filePath, title, artist, album, genre)
 
+    fun writeMetadataWithCover(
+        filePath: String,
+        title: String?,
+        artist: String?,
+        album: String?,
+        genre: String?,
+        trackNumber: Int,
+        coverBytes: ByteArray?,
+        coverMime: String?,
+    ): Boolean {
+        val safeCoverBytes = coverBytes?.takeIf { it.isNotEmpty() && it.size <= MAX_COVER_BYTES }
+        val safeCoverMime = if (safeCoverBytes != null) coverMime else null
+        return writeMetadataWithCoverNative(
+            filePath,
+            title,
+            artist,
+            album,
+            genre,
+            trackNumber,
+            safeCoverBytes,
+            safeCoverMime,
+        )
+    }
+
     private external fun openNative(inputStream: NativeInputStream): MetadataResult
 
     private external fun writeTagsNative(
@@ -54,5 +80,16 @@ internal object TagLibJNI {
         artist: String?,
         album: String?,
         genre: String?,
+    ): Boolean
+
+    private external fun writeMetadataWithCoverNative(
+        filePath: String,
+        title: String?,
+        artist: String?,
+        album: String?,
+        genre: String?,
+        trackNumber: Int,
+        coverBytes: ByteArray?,
+        coverMime: String?,
     ): Boolean
 }

@@ -17,6 +17,8 @@
  */
  
 #include <jni.h>
+#include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -29,12 +31,16 @@
 
 #include "taglib/fileref.h"
 #include "taglib/flacfile.h"
+#include "taglib/flacpicture.h"
+#include "taglib/mp4coverart.h"
 #include "taglib/mp4file.h"
+#include "taglib/mp4item.h"
 #include "taglib/mp4properties.h"
 #include "taglib/mpegfile.h"
 #include "taglib/opusfile.h"
 #include "taglib/vorbisfile.h"
 #include "taglib/wavfile.h"
+#include "taglib/xiphcomment.h"
 
 bool parseMpeg(const std::string &name, TagLib::MPEG::File *mpegFile,
         JMetadataBuilder &jBuilder) {
@@ -405,6 +411,154 @@ Java_org_oxycblt_musikr_metadata_TagLibJNI_writeTagsNative(JNIEnv *env,
         return fileRef.save() ? JNI_TRUE : JNI_FALSE;
     } catch (std::exception &e) {
         LOGE("Unable to write tags: %s", e.what());
+        if (env->ExceptionCheck()) {
+            env->ExceptionDescribe();
+            env->ExceptionClear();
+        }
+        return JNI_FALSE;
+    } catch (...) {
+        LOGE("Unable to write tags: unknown native exception");
+        if (env->ExceptionCheck()) {
+            env->ExceptionDescribe();
+            env->ExceptionClear();
+        }
+        return JNI_FALSE;
+    }
+}
+
+static bool endsWithIgnoreCase(const std::string &value, const std::string &suffix) {
+    if (value.size() < suffix.size()) {
+        return false;
+    }
+    const size_t offset = value.size() - suffix.size();
+    for (size_t i = 0; i < suffix.size(); ++i) {
+        if (std::tolower(static_cast<unsigned char>(value[offset + i]))
+                != std::tolower(static_cast<unsigned char>(suffix[i]))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_org_oxycblt_musikr_metadata_TagLibJNI_writeMetadataWithCoverNative(JNIEnv *env,
+        jobject /* this */,
+        jstring jFilePath,
+        jstring jTitle,
+        jstring jArtist,
+        jstring jAlbum,
+        jstring jGenre,
+        jint jTrack,
+        jbyteArray jCoverBytes,
+        jstring jCoverMime) {
+    try {
+        if (jFilePath == nullptr) {
+            return JNI_FALSE;
+        }
+        TagLib::String filePath = jstringToTagLib(env, jFilePath);
+        std::string pathUtf8 = filePath.to8Bit(true);
+
+        constexpr jsize kMaxCoverBytes = 10 * 1024 * 1024;
+        TagLib::ByteVector coverData;
+        bool hasCover = false;
+        if (jCoverBytes != nullptr) {
+            jsize coverLen = env->GetArrayLength(jCoverBytes);
+            if (env->ExceptionCheck()) {
+                return JNI_FALSE;
+            }
+            if (coverLen > 0 && coverLen <= kMaxCoverBytes) {
+                coverData.resize(static_cast<unsigned int>(coverLen));
+                env->GetByteArrayRegion(
+                        jCoverBytes, 0, coverLen, reinterpret_cast<jbyte*>(coverData.data()));
+                if (env->ExceptionCheck()) {
+                    return JNI_FALSE;
+                }
+                hasCover = true;
+            }
+        }
+
+        std::string coverMimeUtf8 = "image/jpeg";
+        if (jCoverMime != nullptr) {
+            TagLib::String mimeStr = jstringToTagLib(env, jCoverMime);
+            std::string candidate = mimeStr.to8Bit(true);
+            if (!candidate.empty()) {
+                coverMimeUtf8 = candidate;
+            }
+        }
+        std::string lowerMime = coverMimeUtf8;
+        std::transform(lowerMime.begin(), lowerMime.end(), lowerMime.begin(),
+                [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+
+        auto applyCommonTags = [&](TagLib::Tag *tag) {
+            if (jTitle != nullptr) {
+                tag->setTitle(jstringToTagLib(env, jTitle));
+            }
+            if (jArtist != nullptr) {
+                tag->setArtist(jstringToTagLib(env, jArtist));
+            }
+            if (jAlbum != nullptr) {
+                tag->setAlbum(jstringToTagLib(env, jAlbum));
+            }
+            if (jGenre != nullptr) {
+                tag->setGenre(jstringToTagLib(env, jGenre));
+            }
+            if (jTrack > 0) {
+                tag->setTrack(static_cast<unsigned int>(jTrack));
+            }
+        };
+
+        if (endsWithIgnoreCase(pathUtf8, ".opus")) {
+            TagLib::Ogg::Opus::File opusFile(pathUtf8.c_str(), false);
+            if (!opusFile.isValid() || opusFile.tag() == nullptr) {
+                return JNI_FALSE;
+            }
+            TagLib::Ogg::XiphComment *tag = opusFile.tag();
+            applyCommonTags(tag);
+            if (hasCover) {
+                auto *pic = new TagLib::FLAC::Picture();
+                pic->setType(TagLib::FLAC::Picture::FrontCover);
+                pic->setMimeType(TagLib::String(coverMimeUtf8, TagLib::String::UTF8));
+                pic->setData(coverData);
+                tag->removeAllPictures();
+                tag->addPicture(pic);
+            }
+            return opusFile.save() ? JNI_TRUE : JNI_FALSE;
+        }
+
+        if (endsWithIgnoreCase(pathUtf8, ".m4a") || endsWithIgnoreCase(pathUtf8, ".mp4")) {
+            TagLib::MP4::File mp4File(pathUtf8.c_str(), false);
+            if (!mp4File.isValid() || mp4File.tag() == nullptr) {
+                return JNI_FALSE;
+            }
+            TagLib::MP4::Tag *tag = mp4File.tag();
+            applyCommonTags(tag);
+            if (hasCover) {
+                TagLib::MP4::CoverArt::Format fmt =
+                        lowerMime.find("png") != std::string::npos
+                                ? TagLib::MP4::CoverArt::PNG
+                                : TagLib::MP4::CoverArt::JPEG;
+                TagLib::MP4::CoverArtList coverList;
+                coverList.append(TagLib::MP4::CoverArt(fmt, coverData));
+                tag->setItem("covr", TagLib::MP4::Item(coverList));
+            }
+            return mp4File.save() ? JNI_TRUE : JNI_FALSE;
+        }
+
+        TagLib::FileRef fileRef(pathUtf8.c_str(), false);
+        if (fileRef.isNull() || fileRef.tag() == nullptr) {
+            return JNI_FALSE;
+        }
+        applyCommonTags(fileRef.tag());
+        return fileRef.save() ? JNI_TRUE : JNI_FALSE;
+    } catch (std::exception &e) {
+        LOGE("Unable to write metadata with cover: %s", e.what());
+        if (env->ExceptionCheck()) {
+            env->ExceptionDescribe();
+            env->ExceptionClear();
+        }
+        return JNI_FALSE;
+    } catch (...) {
+        LOGE("Unable to write metadata with cover: unknown native exception");
         if (env->ExceptionCheck()) {
             env->ExceptionDescribe();
             env->ExceptionClear();

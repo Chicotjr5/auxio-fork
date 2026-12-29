@@ -29,6 +29,11 @@
         android:title="@string/lbl_edit_tags"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_split_media"
+        android:icon="@drawable/ic_cut_24"
+        android:title="@string/lbl_split_song"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_share"
         android:icon="@drawable/ic_share_24"
         android:title="@string/lbl_share" />

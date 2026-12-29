@@ -157,6 +157,7 @@ class QueueSongViewHolder private constructor(private val binding: ItemEditableS
             binding.songAlbumCover.isEnabled = value
             binding.songName.isEnabled = value
             binding.songInfo.isEnabled = value
+            binding.songDragHandle.isInvisible = !value
         }
 
     init {

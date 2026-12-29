@@ -141,7 +141,7 @@ constructor(
         positionDs.value = playbackManager.progression.calculateElapsedPositionMs().msToDs()
         song.value = playbackManager.currentSong
 
-        pagerCommand.put(PagerCommand(update = null, scroll = index))
+        putPagerCommand(PagerCommand(update = null, scroll = index))
         _pagerQueue.value = _pagerQueue.value.copy(index = index)
     }
 
@@ -152,7 +152,7 @@ constructor(
             song.value = playbackManager.currentSong
         }
 
-        pagerCommand.put(
+        putPagerCommand(
             PagerCommand(
                 update = change.instructions,
                 scroll = index.takeIf { change.type != QueueChange.Type.MAPPING },
@@ -165,7 +165,7 @@ constructor(
         L.d("Queue completely changed, updating current song")
         this.isShuffled.value = isShuffled
 
-        pagerCommand.put(PagerCommand(update = UpdateInstructions.Replace(0), scroll = index))
+        putPagerCommand(PagerCommand(update = UpdateInstructions.Replace(0), scroll = index))
         _pagerQueue.value = PagerQueue(queue = queue, index = index)
     }
 
@@ -180,7 +180,7 @@ constructor(
         _parent.value = parent
         this.isShuffled.value = isShuffled
 
-        pagerCommand.put(PagerCommand(update = UpdateInstructions.Replace(0), scroll = index))
+        putPagerCommand(PagerCommand(update = UpdateInstructions.Replace(0), scroll = index))
         _pagerQueue.value = PagerQueue(queue = queue, index = index)
     }
 
@@ -660,6 +660,11 @@ constructor(
      */
     fun openQueue() = openImpl(OpenPanel.QUEUE)
 
+    private fun putPagerCommand(incoming: PagerCommand) {
+        val pending = pagerCommand.consume()
+        pagerCommand.put(mergePagerCommand(pending, incoming))
+    }
+
     private fun openImpl(panel: OpenPanel) {
         val existing = openPanel.flow.value
         if (existing != null) {
@@ -677,6 +682,17 @@ constructor(
 data class PagerQueue(val queue: List<Song>, val index: Int)
 
 data class PagerCommand(val update: UpdateInstructions?, val scroll: Int?)
+
+internal fun mergePagerCommand(pending: PagerCommand?, incoming: PagerCommand): PagerCommand {
+    if (pending == null) return incoming
+    val mergedUpdate =
+        when {
+            pending.update == null -> incoming.update
+            incoming.update == null -> pending.update
+            else -> UpdateInstructions.Replace(0)
+        }
+    return PagerCommand(update = mergedUpdate, scroll = incoming.scroll ?: pending.scroll)
+}
 
 /**
  * Command for controlling the main playback panel UI.

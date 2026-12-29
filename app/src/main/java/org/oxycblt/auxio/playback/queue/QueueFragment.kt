@@ -107,6 +107,7 @@ class QueueFragment : ViewBindingFragment<FragmentQueueBinding>(), EditClickList
     }
 
     override fun onPickUp(viewHolder: RecyclerView.ViewHolder) {
+        if (viewHolder.bindingAdapterPosition <= queueModel.index.value) return
         requireNotNull(touchHelper) { "ItemTouchHelper was not available" }.startDrag(viewHolder)
     }
 

@@ -199,6 +199,11 @@ class HomeFragment : SelectionFragment<FragmentHomeBinding>() {
                 findNavController().navigateSafe(HomeFragmentDirections.search())
                 true
             }
+            R.id.action_split_media -> {
+                L.d("Navigating to media splitter")
+                homeModel.showMediaSplitter()
+                true
+            }
             R.id.action_settings -> {
                 L.d("Navigating to preferences")
                 homeModel.showSettings()

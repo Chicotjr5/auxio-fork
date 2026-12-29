@@ -19,6 +19,9 @@
         <action
             android:id="@+id/wrapped_stories"
             app:destination="@id/wrapped_stories_fragment" />
+        <action
+            android:id="@+id/media_splitter"
+            app:destination="@id/media_splitter_fragment" />
     </fragment>
     <fragment
         android:id="@+id/root_preferences_fragment"
@@ -114,4 +117,16 @@
         android:name="org.oxycblt.auxio.wrapped.ui.WrappedStoriesFragment"
         android:label="wrapped_stories_fragment"
         tools:layout="@layout/fragment_wrapped_stories" />
+
+    <fragment
+        android:id="@+id/media_splitter_fragment"
+        android:name="org.oxycblt.auxio.splitter.MediaSplitterFragment"
+        android:label="media_splitter_fragment"
+        tools:layout="@layout/fragment_media_splitter">
+        <argument
+            android:name="songUid"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+    </fragment>
 </navigation>

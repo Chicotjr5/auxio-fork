@@ -141,11 +141,17 @@ class QueueViewModel @Inject constructor(private val playbackManager: PlaybackSt
      * @return true if the items were moved, false otherwise.
      */
     fun moveQueueDataItems(adapterFrom: Int, adapterTo: Int): Boolean {
-        if (adapterFrom !in queue.value.indices || adapterTo !in queue.value.indices) {
+        if (!canMoveQueueItem(adapterFrom, adapterTo, index.value, queue.value.size)) {
             return false
         }
-        L.d("Moving $adapterFrom to $adapterFrom in queue")
+        L.d("Moving $adapterFrom to $adapterTo in queue")
         playbackManager.moveQueueItem(adapterFrom, adapterTo)
         return true
     }
+}
+
+internal fun canMoveQueueItem(from: Int, to: Int, currentIndex: Int, queueSize: Int): Boolean {
+    if (from !in 0 until queueSize || to !in 0 until queueSize) return false
+    if (from <= currentIndex || to <= currentIndex) return false
+    return from != to
 }

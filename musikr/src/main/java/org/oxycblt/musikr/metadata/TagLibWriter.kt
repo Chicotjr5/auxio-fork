@@ -72,6 +72,28 @@ object TagLibWriter {
         }
     }
 
+    /** Writes audio metadata tags and optional cover art directly to a local file (.opus/.m4a). */
+    fun writeFileMetadataWithCover(
+        file: File,
+        title: String,
+        artist: String,
+        album: String,
+        genre: String = "",
+        trackNumber: Int = 0,
+        coverBytes: ByteArray? = null,
+        coverMime: String? = null,
+    ): Boolean =
+        TagLibJNI.writeMetadataWithCover(
+            filePath = file.absolutePath,
+            title = title,
+            artist = artist,
+            album = album,
+            genre = genre,
+            trackNumber = trackNumber,
+            coverBytes = coverBytes,
+            coverMime = coverMime,
+        )
+
     private fun openWritableDescriptor(context: Context, uri: Uri): ParcelFileDescriptor? {
         val resolver = context.contentResolver
         for (mode in arrayOf("rwt", "wt", "rw", "w")) {

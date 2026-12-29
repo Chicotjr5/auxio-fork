@@ -8,6 +8,7 @@
 
 Además de todas las funciones principales de Auxio, Auxio Fork incorpora:
 
+- **Divisor de vídeo y audio en canciones:** separa vídeos o audios largos en pistas individuales sin pérdida para **`.opus`** (Android 10+) y **`.m4a`** (AAC), con respaldo a AAC-LC 256 kbps. Incluye detección automática de cortes (capítulos Vorbis en Ogg Opus, tracklists incrustadas en `DESCRIPTION`/`COMMENT`, capítulos MP4 `chpl` y detección de silencios RMS), pestañas por canción para editar tiempos, título, nombre de archivo, artista/álbum y portada (galería o fotograma del vídeo) con preescucha y escritura nativa de metadatos/portadas con TagLib. Accesible desde el menú principal y desde el menú de tres puntos de cualquier canción.
 - **Vista en cuadrícula por pestaña:** selector de vista con 4 opciones (**Original**, **Cuadrícula de 2, 3 o 4 columnas**) independiente para Canciones, Álbumes, Artistas, Géneros y Listas de reproducción.
 - **Efectos de audio unificados:** panel único desde «En reproducción» con 3 secciones (**Velocidad**, **Tono** y **Ecualizador** integrado con bandas, presets y refuerzo de graves, además de acceso al ecualizador del sistema).
 - **Listas de reproducción rediseñadas:** carrusel horizontal **«Sin escuchar hace tiempo»** en la parte superior para redescubrir listas y canciones olvidadas, listas del usuario con soporte de cuadrícula y **Listas inteligentes** reubicadas debajo en un desplegable colapsable.

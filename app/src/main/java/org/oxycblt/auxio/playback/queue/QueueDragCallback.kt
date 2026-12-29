@@ -29,6 +29,16 @@ import org.oxycblt.auxio.list.recycler.MaterialDragCallback
  * @author Alexander Capehart (OxygenCobalt)
  */
 class QueueDragCallback(private val queueModel: QueueViewModel) : MaterialDragCallback() {
+    override fun canDropOver(
+        recyclerView: RecyclerView,
+        current: RecyclerView.ViewHolder,
+        target: RecyclerView.ViewHolder,
+    ): Boolean {
+        val currentIndex = queueModel.index.value
+        return current.bindingAdapterPosition > currentIndex &&
+            target.bindingAdapterPosition > currentIndex
+    }
+
     override fun onMove(
         recyclerView: RecyclerView,
         viewHolder: RecyclerView.ViewHolder,

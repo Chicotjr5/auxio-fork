@@ -28,30 +28,36 @@ Usa esta skill cuando quieras compilar y sincronizar una nueva APK de release de
    echo "Version: $VERSION_NAME"
    ```
 
-3. **Compilar la APK de release firmada**
+3. **Ejecutar tests unitarios (antes de compilar release)**
    ```bash
-   cd /opt/proyectos/auxio/Proyecto && ANDROID_HOME=/home/usuario/Android/Sdk ./gradlew :app:assembleRelease
+   cd /opt/proyectos/auxio/Proyecto && ANDROID_HOME=/home/usuario/Android/Sdk ANDROID_SDK_ROOT=/home/usuario/Android/Sdk ./gradlew -Dkotlin.daemon.jvmargs=-Xmx3g :app:testDebugUnitTest
+   ```
+   Asegúrate de que todos los tests pasen (código `0`) antes de lanzar la compilación de release. Ejecuta ambos comandos de forma secuencial para evitar OOM del daemon de Kotlin.
+
+4. **Compilar la APK de release firmada**
+   ```bash
+   cd /opt/proyectos/auxio/Proyecto && ANDROID_HOME=/home/usuario/Android/Sdk ANDROID_SDK_ROOT=/home/usuario/Android/Sdk ./gradlew -Dkotlin.daemon.jvmargs=-Xmx3g :app:assembleRelease
    ```
    Verifica que el comando termine con código `0` y que exista `/opt/proyectos/auxio/Proyecto/app/build/outputs/apk/release/app-release.apk`.
 
-4. **Eliminar versiones previas de release de Auxio Fork en Syncthing**
+5. **Eliminar versiones previas de release de Auxio Fork en Syncthing**
    ```bash
    rm -f /data/sincronizar/fitotrack-apk/Auxio-Fork-*.apk
    ```
    > **Importante:** Elimina **únicamente** `Auxio-Fork-*.apk`. No borres otros archivos de la carpeta como `Fit-Track_Fork-*`, `FitoTrack-debug.apk`, `Auxio-*-debug.apk`, `.stfolder` ni `.stignore`.
 
-5. **Copiar la nueva APK al directorio de Syncthing**
+6. **Copiar la nueva APK al directorio de Syncthing**
    ```bash
    cp /opt/proyectos/auxio/Proyecto/app/build/outputs/apk/release/app-release.apk \
       "/data/sincronizar/fitotrack-apk/Auxio-Fork-${VERSION_NAME}-release.apk"
    ```
 
-6. **Verificar el resultado**
+7. **Verificar el resultado**
    ```bash
    ls -lh /data/sincronizar/fitotrack-apk
    ```
    Confirma que la nueva `Auxio-Fork-<versionName>-release.apk` está presente y que las versiones anteriores de release de Auxio Fork han desaparecido.
 
-7. **Validación en móvil antes de subir a GitHub**
+8. **Validación en móvil antes de subir a GitHub**
    - Espera a que el usuario pruebe y valide explícitamente la APK en su móvil.
    - **Solo tras confirmación explícita del usuario**, haz commit (si no lo estaba) y ejecuta `git push github <rama>` (por ejemplo, `git -C /opt/proyectos/auxio/Proyecto push github v4.3-fork`).

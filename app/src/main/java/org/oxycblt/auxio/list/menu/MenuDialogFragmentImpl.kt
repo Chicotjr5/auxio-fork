@@ -28,6 +28,7 @@ import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.DialogMenuBinding
 import org.oxycblt.auxio.detail.DetailViewModel
 import org.oxycblt.auxio.detail.EditTagsDialog
+import org.oxycblt.auxio.home.HomeViewModel
 import org.oxycblt.auxio.list.ListViewModel
 import org.oxycblt.auxio.music.MusicViewModel
 import org.oxycblt.auxio.music.resolve
@@ -53,6 +54,7 @@ class SongMenuDialogFragment : MenuDialogFragment<Menu.ForSong>() {
     override val menuModel: MenuViewModel by activityViewModels()
     override val listModel: ListViewModel by activityViewModels()
     private val detailModel: DetailViewModel by activityViewModels()
+    private val homeModel: HomeViewModel by activityViewModels()
     private val musicModel: MusicViewModel by activityViewModels()
     private val playbackModel: PlaybackViewModel by activityViewModels()
     private val args: SongMenuDialogFragmentArgs by navArgs()
@@ -112,6 +114,9 @@ class SongMenuDialogFragment : MenuDialogFragment<Menu.ForSong>() {
                 if (fm != null && !fm.isStateSaved && fm.findFragmentByTag("edit_tags") == null) {
                     EditTagsDialog.newInstance(menu.song.uid).show(fm, "edit_tags")
                 }
+            }
+            R.id.action_split_media -> {
+                homeModel.showMediaSplitter(menu.song.uid.toString())
             }
             else -> error("Unexpected menu item selected $item")
         }

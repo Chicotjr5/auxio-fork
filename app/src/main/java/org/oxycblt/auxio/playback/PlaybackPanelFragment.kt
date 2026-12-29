@@ -46,6 +46,7 @@ import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.FragmentPlaybackPanelBinding
 import org.oxycblt.auxio.detail.DetailViewModel
 import org.oxycblt.auxio.list.ListViewModel
+import org.oxycblt.auxio.list.adapter.UpdateInstructions
 import org.oxycblt.auxio.music.resolve
 import org.oxycblt.auxio.music.resolveNames
 import org.oxycblt.auxio.playback.queue.QueueViewModel
@@ -467,29 +468,36 @@ class PlaybackPanelFragment :
             //
             // If it does happen we should just make sure the UI state is aligned. Don't
             // want broken UI.
-            coverPagerAdapter.update(queue.queue, null)
+            coverPagerAdapter.update(queue.queue, UpdateInstructions.Replace(0))
             binding.playbackPager.setCurrentItem(queue.index, false)
             return
         }
 
+        var didUpdate = false
         if (command.update != null) {
             // queue needs to be updated.
             coverPagerAdapter.update(queue.queue, command.update)
+            didUpdate = true
+        } else if (coverPagerAdapter.currentList != queue.queue) {
+            // Defensively re-sync if a prior list mutation was missed.
+            coverPagerAdapter.update(queue.queue, UpdateInstructions.Replace(0))
+            didUpdate = true
         }
 
-        if (command.scroll != null) {
+        val target = command.scroll ?: queue.index.takeIf { didUpdate }
+        if (target != null) {
             // we need to scroll, however the smooth scroll only really looks best
             // when we are only doing next/prev due to various factors. better to
             // just not animate on outright gotos or queue updates
-            val delta = binding.playbackPager.currentItem - command.scroll
-            if (delta == 0) {
+            val delta = binding.playbackPager.currentItem - target
+            if (!didUpdate && delta == 0) {
                 // user scroll, carry on
                 return
             }
-            if (command.update == null && abs(delta) == 1) {
-                binding.playbackPager.smoothScrollByPageTo(command.scroll)
+            if (!didUpdate && abs(delta) == 1) {
+                binding.playbackPager.smoothScrollByPageTo(target)
             } else {
-                binding.playbackPager.setCurrentItem(command.scroll, false)
+                binding.playbackPager.setCurrentItem(target, false)
             }
         }
     }

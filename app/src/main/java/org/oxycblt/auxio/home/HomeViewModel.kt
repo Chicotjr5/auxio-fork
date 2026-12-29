@@ -289,6 +289,10 @@ constructor(
     fun showWrappedStories() {
         showOuter.put(Outer.WrappedStories)
     }
+
+    fun showMediaSplitter(songUid: String? = null) {
+        showOuter.put(Outer.MediaSplitter(songUid))
+    }
 }
 
 sealed interface Outer {
@@ -297,4 +301,6 @@ sealed interface Outer {
     data object About : Outer
 
     data object WrappedStories : Outer
+
+    data class MediaSplitter(val songUid: String? = null) : Outer
 }
